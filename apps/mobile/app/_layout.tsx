@@ -1,5 +1,6 @@
 import { useFonts } from 'expo-font';
 import { Stack, ThemeProvider } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { SQLiteProvider } from 'expo-sqlite';
 import { Suspense, useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
@@ -14,6 +15,19 @@ import { ContributeProvider } from '@/features/contribute/ContributeProvider';
 import { RankingProvider } from '@/features/ranking/RankingProvider';
 import { useNavigationTheme, useTheme } from '@/lib/theme';
 import { FONT_ASSETS, HEADER_FACES } from '@/lib/typography';
+
+// The launch screen stays up while the faces and the database load, instead of a
+// spinner, then fades into the first screen.
+void SplashScreen.preventAutoHideAsync();
+SplashScreen.setOptions({ duration: 300, fade: true });
+
+/** Lifts the launch screen once everything above it is ready. */
+function LiftLaunchScreen() {
+  useEffect(() => {
+    SplashScreen.hide();
+  }, []);
+  return null;
+}
 
 /** The navigation bar of a group page, hidden when it rises as a sheet. */
 function groupOptions({ route }: { route: { params?: object } }) {
@@ -60,6 +74,7 @@ export default function RootLayout() {
                   <ContributeProvider>
                     <RankingProvider>
                       <DailyChallengeProvider>
+                        <LiftLaunchScreen />
                         <Stack screenOptions={HEADER_FACES}>
                           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
                           {/* The page of a monument rises from the bottom, over what showed it. */}
