@@ -1,8 +1,8 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
+import { SeriesCatalogue } from '@/features/collection/SeriesCatalogue';
 import { CloseSheetButton } from '@/features/monuments/CloseSheetButton';
-import { GroupPage } from '@/features/progress/GroupPage';
 import { useGroups } from '@/features/progress/useGroups';
 
 export default function SeriesScreen() {
@@ -14,7 +14,7 @@ export default function SeriesScreen() {
     <View style={styles.screen}>
       <Stack.Screen options={{ title: series?.name ?? '', headerBackButtonDisplayMode: 'minimal' }} />
       {series !== undefined && (
-        <GroupPage
+        <SeriesCatalogue
           title={inSheet ? series.name : undefined}
           description={series.description}
           ids={series.ids}

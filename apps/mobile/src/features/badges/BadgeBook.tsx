@@ -1,7 +1,6 @@
 import { Alert, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { type BadgeState, FAMILIES } from '@/features/game/badges';
-import { formatDate } from '@/lib/format';
 import { type Theme, useTheme } from '@/lib/theme';
 import { Text } from '@/lib/typography';
 
@@ -23,7 +22,7 @@ function progressLine({ badge, measure }: BadgeState): string {
 function Tile({ state, width, theme }: { state: BadgeState; width: number; theme: Theme }) {
   const { badge, wonAt } = state;
   const won = wonAt !== null;
-  const status = won ? `Gagné le ${formatDate(wonAt)}` : progressLine(state);
+  const status = won ? 'Gagné' : progressLine(state);
   return (
     <Pressable
       style={[styles.tile, { width, backgroundColor: theme.surface }]}
@@ -39,13 +38,13 @@ function Tile({ state, width, theme }: { state: BadgeState; width: number; theme
         {badge.name}
       </Text>
       <Text style={[styles.status, { color: won ? theme.accent : theme.secondaryText }]}>
-        {won ? formatDate(wonAt) : progressLine(state)}
+        {status}
       </Text>
     </Pressable>
   );
 }
 
-/** Every badge, by family: those won in colour with their date, the others greyed. */
+/** Every badge, by family: those won in colour, the others greyed. */
 export function BadgeBook() {
   const theme = useTheme();
   const { width } = useWindowDimensions();

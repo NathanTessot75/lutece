@@ -7,7 +7,7 @@ import { photoUri } from '@/features/capture/photos';
 import { useCaptures } from '@/features/collection/CapturesProvider';
 import { advancesOf, formatProgress, isComplete } from '@/features/game/progress';
 import { formatPoints, pointsFor, tierLabel } from '@/features/game/rarity';
-import { capitalize, formatArrondissement, formatCentury, formatDate } from '@/lib/format';
+import { capitalize, formatArrondissement, formatCentury } from '@/lib/format';
 import { type Theme, useTheme } from '@/lib/theme';
 
 import { useGroups } from '@/features/progress/useGroups';
@@ -85,7 +85,7 @@ type Status = { text: string; background: string; color: string };
 function describeStatus(monument: MonumentDetails, capture: Capture | null, theme: Theme): Status {
   if (capture !== null) {
     return {
-      text: `Capturé le ${formatDate(capture.capturedAt)}`,
+      text: 'Capturé',
       background: theme.captured,
       color: theme.onCaptured,
     };

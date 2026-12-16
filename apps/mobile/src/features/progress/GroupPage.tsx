@@ -9,7 +9,6 @@ import { useCaptures } from '@/features/collection/CapturesProvider';
 import { countProgress } from '@/features/game/progress';
 import { describeMonument } from '@/features/monuments/describe';
 import { useOpenMonument } from '@/features/monuments/useOpenMonument';
-import { formatDate } from '@/lib/format';
 import { type Theme, useTheme } from '@/lib/theme';
 import { Text, fonts } from '@/lib/typography';
 
@@ -51,7 +50,7 @@ function Row({ monument, capture, theme, onOpen }: RowProps) {
           {monument.title}
         </Text>
         <Text style={[styles.details, { color: theme.secondaryText }]}>
-          {capture === null ? describeMonument(monument) : `Capturé le ${formatDate(capture.capturedAt)}`}
+          {capture === null ? describeMonument(monument) : 'Capturé'}
         </Text>
       </View>
     </Pressable>

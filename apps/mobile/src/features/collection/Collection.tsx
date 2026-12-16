@@ -1,178 +1,31 @@
+import { useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useState } from 'react';
-import {
-  Image,
-  Pressable,
-  SectionList,
-  StyleSheet,
-  TextInput,
-  View,
-  useWindowDimensions,
-} from 'react-native';
+import { Pressable, SectionList, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
 
-import type { Capture } from '@/db/captures';
-import { type MonumentSummary, type RarityTier, listMonuments } from '@/db/monuments';
-import { photoUri } from '@/features/capture/photos';
-import { formatPoints, tierLabel, totalPoints } from '@/features/game/rarity';
+import { type MonumentSummary, listMonuments } from '@/db/monuments';
+import { listCoverCandidates } from '@/db/series';
+import { totalPoints } from '@/features/game/rarity';
 import { useOpenMonument } from '@/features/monuments/useOpenMonument';
-import { formatArrondissement, formatCount } from '@/lib/format';
+import { useGroups } from '@/features/progress/useGroups';
+import { formatArrondissement } from '@/lib/format';
 import { useTabBarInsets } from '@/lib/tabBar';
 import { type Theme, useTheme } from '@/lib/theme';
 import { Text, fonts } from '@/lib/typography';
 
 import { useCaptures } from './CapturesProvider';
-import {
-  type Entry,
-  type Filter,
-  chapters,
-  countByTier,
-  formatNumber,
-  numberPlaces,
-  rows,
-} from './catalogue';
+import { COLUMNS, CardRow, MARGIN, cardSize } from './CatalogueCard';
+import { CatalogueHero } from './CatalogueHero';
+import { type Filter, chapters, numberPlaces, rows } from './catalogue';
+import { SeriesStrip } from './SeriesStrip';
+import { chooseCovers } from './seriesCovers';
 
-const COLUMNS = 3;
-const MARGIN = 16;
-const GAP = 10;
-const TIERS: readonly RarityTier[] = ['commun', 'peu_commun', 'rare', 'légendaire'];
 const FILTERS: readonly { filter: Filter; label: string }[] = [
   { filter: 'all', label: 'Tous' },
   { filter: 'captured', label: 'Capturés' },
   { filter: 'toCapture', label: 'À capturer' },
 ];
-
-type CardProps = {
-  entry: Entry;
-  capture: Capture | undefined;
-  size: number;
-  theme: Theme;
-  onOpen: (id: string) => void;
-};
-
-/** A place of the catalogue: its photo once captured, its silhouette before. */
-function Card({ entry, capture, size, theme, onOpen }: CardProps) {
-  const { monument, number } = entry;
-  const tier = monument.rarityTier;
-  const captured = capture !== undefined;
-  return (
-    <Pressable
-      style={({ pressed }) => [
-        styles.card,
-        {
-          width: size,
-          backgroundColor: theme.surface,
-          borderColor: captured ? theme.captured : 'transparent',
-        },
-        pressed && styles.pressed,
-      ]}
-      onPress={() => onOpen(monument.id)}
-      accessibilityRole="button"
-      accessibilityLabel={[
-        formatNumber(number),
-        monument.title,
-        captured ? 'capturé' : 'à capturer',
-        tier && tierLabel(tier),
-      ]
-        .filter(Boolean)
-        .join(', ')}
-    >
-      <View style={[styles.picture, { height: size - 4, backgroundColor: theme.background }]}>
-        {capture?.photoFile ? (
-          <Image
-            source={{ uri: photoUri(capture.photoFile) }}
-            style={StyleSheet.absoluteFill}
-            resizeMode="cover"
-            accessibilityIgnoresInvertColors
-          />
-        ) : (
-          <SymbolView
-            name="building.columns.fill"
-            size={size * 0.38}
-            tintColor={captured ? theme.captured : theme.separator}
-            type="monochrome"
-          />
-        )}
-        {captured && (
-          <View style={[styles.seal, { backgroundColor: theme.captured }]}>
-            <SymbolView
-              name="checkmark"
-              size={10}
-              tintColor={theme.onCaptured}
-              weight="bold"
-              type="monochrome"
-            />
-          </View>
-        )}
-      </View>
-      <View style={styles.label}>
-        <View style={styles.numberLine}>
-          <Text style={[styles.number, { color: theme.secondaryText }]}>{formatNumber(number)}</Text>
-          {tier !== null && <View style={[styles.dot, { backgroundColor: theme.rarity[tier] }]} />}
-        </View>
-        <Text
-          style={[styles.name, { color: captured ? theme.text : theme.secondaryText }]}
-          numberOfLines={2}
-        >
-          {monument.title}
-        </Text>
-      </View>
-    </Pressable>
-  );
-}
-
-type HeroProps = {
-  monuments: readonly MonumentSummary[];
-  captured: { has: (id: string) => boolean };
-  points: number;
-  theme: Theme;
-};
-
-/** How much of the city is captured, in all and by rarity. */
-function Hero({ monuments, captured, points, theme }: HeroProps) {
-  const total = monuments.length;
-  const count = monuments.filter((monument) => captured.has(monument.id)).length;
-  const tiers = countByTier(monuments, captured);
-  return (
-    <View style={[styles.hero, { backgroundColor: theme.surface }]}>
-      <View style={styles.heroLine}>
-        <Text style={[styles.heroCount, { color: theme.text }]}>{formatCount(count)}</Text>
-        <Text style={[styles.heroTotal, { color: theme.secondaryText }]}>
-          / {formatCount(total)} {count > 1 ? 'lieux capturés' : 'lieu capturé'}
-        </Text>
-        <Text style={[styles.heroPoints, { color: theme.rarity.légendaire }]}>
-          {formatPoints(points)}
-        </Text>
-      </View>
-      <View style={[styles.track, { backgroundColor: theme.separator }]}>
-        <View
-          style={[
-            styles.fill,
-            {
-              width: `${total === 0 ? 0 : (count / total) * 100}%`,
-              backgroundColor: theme.captured,
-            },
-          ]}
-        />
-      </View>
-      <View style={styles.tiers}>
-        {TIERS.map((tier) => (
-          <View
-            key={tier}
-            style={styles.tier}
-            accessible
-            accessibilityLabel={`${tierLabel(tier)} : ${tiers[tier].captured} sur ${tiers[tier].total}`}
-          >
-            <View style={[styles.dot, { backgroundColor: theme.rarity[tier] }]} />
-            <Text style={[styles.tierCount, { color: theme.secondaryText }]}>
-              {tiers[tier].captured}/{tiers[tier].total}
-            </Text>
-          </View>
-        ))}
-      </View>
-    </View>
-  );
-}
 
 type FiltersProps = {
   filter: Filter;
@@ -245,11 +98,14 @@ function Filters({ filter, onFilter, search, onSearch, theme }: FiltersProps) {
 export function Collection() {
   const db = useSQLiteContext();
   const theme = useTheme();
+  const router = useRouter();
   const tabBarInsets = useTabBarInsets();
   const open = useOpenMonument();
   const { width } = useWindowDimensions();
   const { captures, byMonument } = useCaptures();
+  const groups = useGroups();
   const [monuments, setMonuments] = useState<MonumentSummary[] | null>(null);
+  const [covers, setCovers] = useState<ReadonlyMap<string, string>>(new Map());
   const [filter, setFilter] = useState<Filter>('all');
   // Null while the search is closed.
   const [search, setSearch] = useState<string | null>(null);
@@ -261,12 +117,17 @@ export function Collection() {
         setMonuments(found);
       }
     });
+    void listCoverCandidates(db).then((found) => {
+      if (current) {
+        setCovers(chooseCovers(found));
+      }
+    });
     return () => {
       current = false;
     };
   }, [db]);
 
-  const size = (width - 2 * MARGIN - (COLUMNS - 1) * GAP) / COLUMNS;
+  const size = cardSize(width);
   const kept = chapters(numberPlaces(monuments ?? []), filter, search ?? '', byMonument);
   const sections = kept.map((chapter) => ({ chapter, data: rows(chapter.entries, COLUMNS) }));
   const empty =
@@ -287,12 +148,21 @@ export function Collection() {
       ListHeaderComponent={
         monuments === null ? null : (
           <>
-            <Hero
+            <CatalogueHero
               monuments={monuments}
               captured={byMonument}
               points={totalPoints(captures)}
               theme={theme}
             />
+            {groups !== null && (
+              <SeriesStrip
+                series={groups.series}
+                covers={covers}
+                captures={captures}
+                captured={byMonument}
+                onOpen={(slug) => router.push({ pathname: '/series/[slug]', params: { slug } })}
+              />
+            )}
             <Filters
               filter={filter}
               onFilter={setFilter}
@@ -321,74 +191,13 @@ export function Collection() {
         </View>
       )}
       renderItem={({ item }) => (
-        <View style={styles.row}>
-          {item.map((entry) => (
-            <Card
-              key={entry.monument.id}
-              entry={entry}
-              capture={byMonument.get(entry.monument.id)}
-              size={size}
-              theme={theme}
-              onOpen={open}
-            />
-          ))}
-        </View>
+        <CardRow entries={item} captures={byMonument} size={size} theme={theme} onOpen={open} />
       )}
     />
   );
 }
 
 const styles = StyleSheet.create({
-  hero: {
-    marginHorizontal: MARGIN,
-    marginTop: 4,
-    borderRadius: 20,
-    padding: 16,
-    gap: 10,
-  },
-  heroLine: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 6,
-  },
-  // Playfair draws old-style figures: « 1er » would read « ıer ».
-  heroCount: {
-    fontFamily: fonts.title,
-    fontSize: 34,
-    lineHeight: 40,
-    fontVariant: ['lining-nums'],
-  },
-  heroTotal: {
-    flex: 1,
-    fontSize: 15,
-  },
-  heroPoints: {
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  track: {
-    height: 7,
-    borderRadius: 4,
-    overflow: 'hidden',
-  },
-  fill: {
-    height: '100%',
-    borderRadius: 4,
-  },
-  tiers: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  tier: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  tierCount: {
-    fontSize: 13,
-    fontWeight: '600',
-    fontVariant: ['tabular-nums'],
-  },
   filters: {
     marginHorizontal: MARGIN,
     marginTop: 14,
@@ -437,61 +246,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     fontVariant: ['tabular-nums'],
-  },
-  row: {
-    flexDirection: 'row',
-    gap: GAP,
-    marginHorizontal: MARGIN,
-    marginBottom: GAP,
-  },
-  card: {
-    borderRadius: 16,
-    borderWidth: 2,
-    overflow: 'hidden',
-  },
-  pressed: {
-    opacity: 0.75,
-  },
-  picture: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  seal: {
-    position: 'absolute',
-    top: 6,
-    right: 6,
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  label: {
-    paddingHorizontal: 8,
-    paddingTop: 6,
-    paddingBottom: 9,
-    gap: 2,
-  },
-  numberLine: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  number: {
-    fontSize: 11,
-    fontWeight: '600',
-    fontVariant: ['tabular-nums'],
-  },
-  dot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-  },
-  name: {
-    fontSize: 13,
-    lineHeight: 16,
-    fontWeight: '600',
-    minHeight: 32,
   },
   empty: {
     fontSize: 16,

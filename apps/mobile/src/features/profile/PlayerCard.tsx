@@ -6,7 +6,7 @@ import { useCaptures } from '@/features/collection/CapturesProvider';
 import { totalPoints } from '@/features/game/rarity';
 import { titleFor } from '@/features/game/titles';
 import { useRanking } from '@/features/ranking/RankingProvider';
-import { formatCount, formatDate } from '@/lib/format';
+import { formatCount } from '@/lib/format';
 import { useTheme } from '@/lib/theme';
 import { Text, fonts } from '@/lib/typography';
 
@@ -18,8 +18,6 @@ export function PlayerCard() {
   const ranking = useRanking();
   const points = totalPoints(captures);
   const { title, next, progress } = titleFor(points);
-  // The captures come newest first.
-  const first = captures.at(-1);
   const name = ranking.username ?? 'Joueur anonyme';
 
   return (
@@ -45,11 +43,6 @@ export function PlayerCard() {
           </Text>
           <Text style={[styles.name, { color: theme.text }]} numberOfLines={1}>
             {name}
-          </Text>
-          <Text style={[styles.since, { color: theme.secondaryText }]}>
-            {first === undefined
-              ? 'Aucune capture pour l’instant'
-              : `Première capture le ${formatDate(first.capturedAt)}`}
           </Text>
         </View>
       </View>
@@ -133,9 +126,6 @@ const styles = StyleSheet.create({
     fontFamily: fonts.title,
     fontSize: 24,
     lineHeight: 30,
-  },
-  since: {
-    fontSize: 13,
   },
   climb: {
     gap: 8,
