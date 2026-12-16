@@ -1,22 +1,43 @@
 import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
-import { FlatList, Image, StyleSheet, View, useWindowDimensions } from 'react-native';
+import {
+  FlatList,
+  Image,
+  type ImageSourcePropType,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 
 import { useTheme } from '@/lib/theme';
 
-// The plate is four units wide for three high, like the drawings.
+// The plate is four units wide for three high.
 const HEIGHT_PER_WIDTH = 0.75;
 const DOT_SIZE = 7;
+// The drawing, cut out of its paper, fills the plate within these margins;
+// the top one clears the button that closes the page.
+const DRAWING_SIDES = 20;
+const DRAWING_TOP = 36;
+const DRAWING_BOTTOM = 12;
 
 type Slide = { kind: 'drawing' } | { kind: 'own'; uri: string };
 
 /**
  * The plate at the top of the page of a monument: its drawing, then the
  * photo the player took when capturing it, with dots telling there are two.
- * Until the drawings are made, a sheet of paper with a faint monument stands
- * for the drawing.
+ * The drawing stays veiled until the place is captured, as in the
+ * collection. Until its drawing is made, a sheet of paper with a faint
+ * monument stands for the drawing of a place.
  */
-export function Plate({ ownPhoto }: { ownPhoto: string | null }) {
+export function Plate({
+  drawing,
+  veiled,
+  ownPhoto,
+}: {
+  drawing: ImageSourcePropType | null;
+  veiled: boolean;
+  ownPhoto: string | null;
+}) {
   const theme = useTheme();
   const { width } = useWindowDimensions();
   const height = width * HEIGHT_PER_WIDTH;
@@ -39,6 +60,28 @@ export function Plate({ ownPhoto }: { ownPhoto: string | null }) {
               accessibilityLabel="Votre photo"
               accessibilityIgnoresInvertColors
             />
+          ) : drawing !== null ? (
+            <View style={[styles.drawing, { width, height, backgroundColor: theme.surface }]}>
+              <View style={styles.fill}>
+                <Image
+                  source={drawing}
+                  style={styles.layer}
+                  resizeMode="contain"
+                  accessibilityLabel="Dessin du lieu"
+                  accessibilityIgnoresInvertColors
+                />
+                {veiled && (
+                  // The same drawing in one colour, laid over it.
+                  <Image
+                    source={drawing}
+                    style={[styles.layer, { opacity: theme.veil.opacity }]}
+                    tintColor={theme.veil.color}
+                    resizeMode="contain"
+                    accessibilityIgnoresInvertColors
+                  />
+                )}
+              </View>
+            </View>
           ) : (
             <View style={[styles.paper, { width, height, backgroundColor: theme.surface }]}>
               <SymbolView
@@ -79,6 +122,22 @@ const styles = StyleSheet.create({
   paper: {
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  drawing: {
+    paddingHorizontal: DRAWING_SIDES,
+    paddingTop: DRAWING_TOP,
+    paddingBottom: DRAWING_BOTTOM,
+  },
+  fill: {
+    width: '100%',
+    height: '100%',
+  },
+  // An image sized by the plate, not by its file (which a bundled image is
+  // otherwise), the veil lying exactly over the drawing.
+  layer: {
+    position: 'absolute',
+    width: '100%',
+    height: '100%',
   },
   dots: {
     flexDirection: 'row',

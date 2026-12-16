@@ -13,6 +13,7 @@ import { type Theme, useTheme } from '@/lib/theme';
 import { useGroups } from '@/features/progress/useGroups';
 import { Text, fonts } from '@/lib/typography';
 
+import { drawingOf } from './drawings';
 import { Plate } from './Plate';
 
 // A notice may list several addresses, separated this way.
@@ -153,7 +154,7 @@ export function MonumentPage({ monument, capture }: Props) {
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={styles.content}
     >
-      <Plate ownPhoto={ownPhoto} />
+      <Plate drawing={drawingOf(monument.id)} veiled={capture === null} ownPhoto={ownPhoto} />
       <View style={styles.heading}>
         <Text style={[styles.title, { color: theme.text }]}>{monument.title}</Text>
         {describeLocation(monument).map((line) => (

@@ -32,6 +32,7 @@ Référence complète : `SPEC.md` (fait foi en cas de contradiction).
 | `pipeline` | `uv run python -m lutece_pipeline.rarity` | calculer la rareté des lieux de l'app (avant `export_bundle`) |
 | `pipeline` | `uv run python -m lutece_pipeline.short_titles` | proposer les noms courts des lieux dans `review/short_titles.csv`, à relire (avant `export_bundle`) |
 | `pipeline` | `uv run python -m lutece_pipeline.series` | ranger les lieux de l'app en séries d'après `review/series.csv` (avant `export_bundle`) |
+| `pipeline` | `uv run python -m lutece_pipeline.drawings` | détourer les dessins listés dans `review/drawings.csv` et les écrire dans l'app (`assets/drawings/`) |
 | `pipeline` | `uv run python -m lutece_pipeline.export_bundle` | régénérer le fichier des monuments embarqué dans l'app |
 | `pipeline` | `uv run python -m lutece_pipeline.export_places` | écrire les lieux de l'app pour le serveur (`supabase/seeds/places.sql`, après `export_bundle`) |
 | racine | `supabase start` · `supabase stop` | pile locale (runtime de conteneurs requis) |

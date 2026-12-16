@@ -30,6 +30,8 @@ export type Theme = {
   muted: string;
   /** Each tier of rarity, readable as text on the surface and the background. */
   rarity: Record<RarityTier, string>;
+  /** What lies over the drawing of a place not yet captured, and how much it hides. */
+  veil: { color: string; opacity: number };
 };
 
 // The palette of the art direction (16 November 2026): the stone of Paris,
@@ -67,6 +69,7 @@ const LIGHT: Theme = {
     rare: '#3A6283',
     légendaire: '#85631A',
   },
+  veil: { color: '#FFFFFF', opacity: 0.65 },
 };
 
 /** Paris at night, stone under the street lamps: the dark appearance, and
@@ -94,6 +97,7 @@ export const NIGHT: Theme = {
     rare: '#9EBDD8',
     légendaire: '#E3C06C',
   },
+  veil: { color: '#0B0C0E', opacity: 0.8 },
 };
 
 /** The colours of the current appearance of the phone, light or dark. */

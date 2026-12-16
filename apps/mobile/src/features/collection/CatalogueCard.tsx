@@ -4,6 +4,7 @@ import { Image, Pressable, StyleSheet, View } from 'react-native';
 import type { Capture } from '@/db/captures';
 import { photoUri } from '@/features/capture/photos';
 import { tierLabel } from '@/features/game/rarity';
+import { drawingOf } from '@/features/monuments/drawings';
 import type { Theme } from '@/lib/theme';
 import { Text } from '@/lib/typography';
 
@@ -16,6 +17,8 @@ const GAP = 10;
 // The photo sits in a slot within the card, its corners following the card's.
 const RADIUS = 16;
 const INSET = 4;
+// A drawing keeps this share of the slot free all around it.
+const DRAWING_MARGIN = 0.08;
 
 /** The width of a card on a screen this wide. */
 export function cardSize(width: number): number {
@@ -30,11 +33,17 @@ type CardProps = {
   onOpen: (id: string) => void;
 };
 
-/** A place of the catalogue: its photo once captured, its silhouette before. */
+/**
+ * A place of the catalogue: its drawing, veiled until it is captured. A
+ * place without a drawing yet shows the player's photo once captured, a
+ * pictogram before.
+ */
 function Card({ entry, capture, size, theme, onOpen }: CardProps) {
   const { monument, number } = entry;
   const tier = monument.rarityTier;
   const captured = capture !== undefined;
+  const drawing = drawingOf(monument.id);
+  const slot = size - 2 * INSET;
   return (
     <Pressable
       style={({ pressed }) => [
@@ -53,8 +62,30 @@ function Card({ entry, capture, size, theme, onOpen }: CardProps) {
         .filter(Boolean)
         .join(', ')}
     >
-      <View style={[styles.picture, { height: size - 2 * INSET, backgroundColor: theme.background }]}>
-        {capture?.photoFile ? (
+      <View style={[styles.picture, { height: slot, backgroundColor: theme.background }]}>
+        {drawing !== null ? (
+          <View style={[StyleSheet.absoluteFill, { padding: slot * DRAWING_MARGIN }]}>
+            <View style={styles.fill}>
+              <Image
+                source={drawing}
+                style={styles.layer}
+                resizeMode="contain"
+                accessibilityIgnoresInvertColors
+              />
+              {!captured && (
+                // The same drawing in one colour, laid over it: only the
+                // monument is veiled, not the slot around it.
+                <Image
+                  source={drawing}
+                  style={[styles.layer, { opacity: theme.veil.opacity }]}
+                  tintColor={theme.veil.color}
+                  resizeMode="contain"
+                  accessibilityIgnoresInvertColors
+                />
+              )}
+            </View>
+          </View>
+        ) : capture?.photoFile ? (
           <Image
             source={{ uri: photoUri(capture.photoFile) }}
             style={StyleSheet.absoluteFill}
@@ -148,6 +179,17 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.75,
+  },
+  fill: {
+    width: '100%',
+    height: '100%',
+  },
+  // An image sized by the slot, not by its file (which a bundled image is
+  // otherwise), the veil lying exactly over the drawing.
+  layer: {
+    position: 'absolute',
+    width: '100%',
+    height: '100%',
   },
   picture: {
     margin: INSET,
