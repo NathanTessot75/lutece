@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Lutèce · photos à dessiner</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --stone: #F2EDE3; --paper: #FBF8F2; --ink: #24272B; --grey: #6B6358;
+    --line: #E2D9C9; --slate: #2E4A62; --green: #3E7A63; --red: #9A3B2E;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--stone); color: var(--ink);
+    font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; }
+  header { position: sticky; top: 0; z-index: 2; background: var(--paper);
+    border-bottom: 1px solid var(--line); padding: 12px 24px;
+    display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; }
+  h1 { font-size: 18px; margin: 0; }
+  .counts { color: var(--grey); }
+  header label { color: var(--grey); }
+  header select, header input { font: inherit; padding: 4px 6px; }
+  header input { width: 70px; }
+  main { padding: 8px 24px 80px; max-width: 1500px; margin: 0 auto; }
+  section { background: var(--paper); border-radius: 14px; margin: 16px 0;
+    padding: 16px; display: grid; grid-template-columns: 420px 1fr; gap: 16px; }
+  section.hidden { display: none; }
+  section { scroll-margin-top: 72px; }
+  .title { grid-column: 1 / -1; display: flex; gap: 10px; align-items: baseline; }
+  .title .number { color: var(--grey); font-variant-numeric: tabular-nums; }
+  .title .name { font-weight: 600; font-size: 17px; }
+  .title .where { color: var(--grey); }
+  .title .state { margin-left: auto; font-size: 13px; padding: 2px 10px;
+    border-radius: 999px; background: var(--line); }
+  .state.changed { background: #DDEBE3; color: var(--green); }
+  .state.aside { background: #F2DCD7; color: var(--red); }
+  .chosen { display: flex; flex-direction: column; gap: 6px; }
+  .chosen .frame { height: 315px; border-radius: 10px; background: var(--stone);
+    display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .chosen img { max-width: 100%; max-height: 100%; }
+  .chosen .empty { color: var(--grey); }
+  .chosen .credit { color: var(--grey); font-size: 13px; overflow-wrap: anywhere; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  button { font: inherit; border: 1px solid var(--line); background: white;
+    border-radius: 8px; padding: 5px 10px; cursor: pointer; }
+  button:hover { border-color: var(--grey); }
+  .paste { display: flex; gap: 6px; }
+  .paste input { flex: 1; min-width: 0; font: inherit; padding: 5px 8px; border: 1px solid var(--line);
+    border-radius: 8px; }
+  .error { color: var(--red); font-size: 13px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 8px; align-content: start; }
+  .grid button { padding: 0; height: 105px; overflow: hidden; border: 3px solid transparent;
+    background: var(--stone); border-radius: 8px; position: relative; }
+  .grid button img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .grid button.on { border-color: var(--green); }
+  .grid button.on::after { content: "✓"; position: absolute; top: 4px; right: 6px;
+    background: var(--green); color: white; border-radius: 999px; width: 20px; height: 20px;
+    font-size: 13px; line-height: 20px; }
+  .grid button.first::before { content: "1re"; position: absolute; left: 4px; top: 4px;
+    background: rgba(36,39,43,.7); color: white; font-size: 11px; padding: 0 5px;
+    border-radius: 5px; }
+  .grid button.more { grid-column: 1 / -1; justify-self: start; height: auto;
+    padding: 5px 12px; background: white; border: 1px solid var(--line); }
+  @media (max-width: 900px) {
+    section { grid-template-columns: 1fr; }
+    .chosen .frame { height: 240px; }
+  }
+  #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: var(--ink); color: white; padding: 8px 16px; border-radius: 999px;
+    opacity: 0; transition: opacity .2s; pointer-events: none; }
+  #toast.on { opacity: 1; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Photos à dessiner</h1>
+  <span class="counts" id="counts"></span>
+  <label>Afficher
+    <select id="filter">
+      <option value="all">tous les lieux</option>
+      <option value="changed">les photos changées</option>
+      <option value="aside">les lieux mis de côté</option>
+      <option value="none">les lieux sans photo</option>
+    </select>
+  </label>
+  <label>Aller au N° <input id="jump" inputmode="numeric" placeholder="001"></label>
+</header>
+<main id="places"></main>
+<div id="toast"></div>
+<script>
+const PLACES = /*DATA*/[];
+const SHOWN_FIRST = 12;
+const SET_ASIDE = 'aucune';
+const AT_KEY = 'lutece-drawing-photos-at';
+
+// Commons keeps thumbnails ready at a few widths only.
+const sized = (url, width) => url.replace(/\/\d+px-/, `/${width}px-`);
+const filePath = (title, width) =>
+  `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(title.slice(5))}?width=${width}`;
+const pad = (number) => String(number).padStart(3, '0');
+const where = (arrondissement) =>
+  arrondissement === null ? '' : arrondissement === 1 ? '1er' : `${arrondissement}e`;
+
+function el(tag, attributes = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [name, value] of Object.entries(attributes)) {
+    if (name === 'class') node.className = value;
+    else if (name.startsWith('on')) node.addEventListener(name.slice(2), value);
+    else node.setAttribute(name, value);
+  }
+  node.append(...children.filter((child) => child !== null));
+  return node;
+}
+
+function toast(text) {
+  const node = document.getElementById('toast');
+  node.textContent = text;
+  node.classList.add('on');
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => node.classList.remove('on'), 1400);
+}
+
+async function post(path, body) {
+  const response = await fetch(path, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) throw new Error(`${response.status}`);
+  return response.json();
+}
+
+const first = (place) => place.photos[0]?.title ?? null;
+const stateOf = (place) =>
+  place.choice === SET_ASIDE ? 'aside'
+    : place.choice === null ? 'none'
+    : place.choice !== first(place) ? 'changed' : 'first';
+
+function render(place) {
+  const section = place.node ?? el('section', { id: `n${pad(place.number)}` });
+  place.node = section;
+  section.dataset.number = place.number;
+  const state = stateOf(place);
+  const chosen = place.photos.find((photo) => photo.title === place.choice);
+  const label = { first: '1re photo', changed: 'Photo changée', aside: 'Mis de côté', none: 'Sans photo' }[state];
+
+  const preview = state === 'aside' || state === 'none'
+    ? el('div', { class: 'empty' }, state === 'aside' ? 'Aucune photo ne va : ce lieu ne sera pas dessiné pour l’instant.' : 'Aucune photo sur Commons : collez un lien.')
+    : el('img', { src: chosen ? sized(chosen.url, 500) : filePath(place.choice, 500), loading: 'lazy', alt: '' });
+
+  const error = el('div', { class: 'error' });
+  const link = el('input', { placeholder: 'Coller un lien ou un nom de fichier de Commons' });
+  const take = async () => {
+    if (!link.value.trim()) return;
+    error.textContent = '';
+    const result = await post('/paste', { key: place.key, link: link.value });
+    if (result.error) { error.textContent = result.error; return; }
+    if (!place.photos.some((photo) => photo.title === result.photo.title)) {
+      place.photos.splice(1, 0, result.photo);
+    }
+    place.choice = result.photo.title;
+    toast('Photo prise');
+    render(place);
+    counts();
+  };
+  link.addEventListener('keydown', (event) => { if (event.key === 'Enter') take(); });
+
+  const all = place.expanded ? place.photos : place.photos.slice(0, SHOWN_FIRST);
+  const grid = el('div', { class: 'grid' },
+    ...all.map((photo, index) => el('button', {
+      class: [photo.title === place.choice ? 'on' : '', index === 0 ? 'first' : ''].join(' '),
+      title: `${photo.title}${photo.author ? ` · ${photo.author}` : ''}`,
+      onclick: () => choose(place, photo.title),
+    }, el('img', { src: photo.url.includes('px-') ? sized(photo.url, 330) : photo.url, loading: 'lazy', alt: '' }))),
+    place.photos.length > all.length
+      ? el('button', { class: 'more', onclick: () => { place.expanded = true; render(place); } },
+          `Voir les ${place.photos.length - all.length} autres`)
+      : null,
+  );
+
+  section.replaceChildren(
+    el('div', { class: 'title' },
+      el('span', { class: 'number' }, `N° ${pad(place.number)}`),
+      el('span', { class: 'name' }, place.name),
+      el('span', { class: 'where' }, where(place.arrondissement)),
+      el('span', { class: `state ${state}` }, label)),
+    el('div', { class: 'chosen' },
+      el('div', { class: 'frame' }, preview),
+      el('div', { class: 'credit' }, chosen ? `${chosen.title.slice(5)}${chosen.author ? ` · ${chosen.author}` : ''}` : ''),
+      el('div', { class: 'actions' },
+        state !== 'first' && first(place) !== null
+          ? el('button', { onclick: () => choose(place, null) }, 'Revenir à la 1re photo') : null,
+        state !== 'aside'
+          ? el('button', { onclick: () => choose(place, SET_ASIDE) }, 'Aucune ne va') : null),
+      el('div', { class: 'paste' }, link, el('button', { onclick: take }, 'Prendre')),
+      error),
+    grid,
+  );
+  section.classList.toggle('hidden', !shown(place));
+  return section;
+}
+
+async function choose(place, photo) {
+  try {
+    const result = await post('/choice', { key: place.key, photo });
+    place.choice = result.choice;
+    toast(photo === SET_ASIDE ? 'Mis de côté' : 'Enregistré');
+  } catch {
+    toast('Pas enregistré : la commande tourne-t-elle encore ?');
+    return;
+  }
+  render(place);
+  counts();
+}
+
+function shown(place) {
+  const filter = document.getElementById('filter').value;
+  return filter === 'all' || stateOf(place) === filter;
+}
+
+function counts() {
+  const by = { first: 0, changed: 0, aside: 0, none: 0 };
+  for (const place of PLACES) by[stateOf(place)] += 1;
+  document.getElementById('counts').textContent =
+    `${PLACES.length} lieux à dessiner · ${by.changed} photos changées · ${by.aside} mis de côté · ${by.none} sans photo`;
+}
+
+const main = document.getElementById('places');
+for (const place of PLACES) main.append(render(place));
+counts();
+
+document.getElementById('filter').addEventListener('change', () => {
+  for (const place of PLACES) place.node.classList.toggle('hidden', !shown(place));
+});
+document.getElementById('jump').addEventListener('keydown', (event) => {
+  if (event.key !== 'Enter') return;
+  const wanted = Number(event.target.value);
+  const place = PLACES.find((candidate) => candidate.number >= wanted);
+  place?.node.scrollIntoView({ block: 'start' });
+});
+
+// Back where the last visit stopped.
+const at = Number(localStorage.getItem(AT_KEY));
+const back = PLACES.find((place) => place.number >= at);
+if (at && back) back.node.scrollIntoView({ block: 'start' });
+const watcher = new IntersectionObserver((entries) => {
+  for (const entry of entries) {
+    if (entry.isIntersecting) localStorage.setItem(AT_KEY, entry.target.dataset.number);
+  }
+}, { rootMargin: '-80px 0px -70% 0px' });
+for (const place of PLACES) watcher.observe(place.node);
+</script>
+</body>
+</html>
