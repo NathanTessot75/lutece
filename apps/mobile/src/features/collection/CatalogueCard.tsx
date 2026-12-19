@@ -97,17 +97,6 @@ function Card({ entry, capture, size, theme, onOpen }: CardProps) {
             type="monochrome"
           />
         )}
-        {captured && (
-          <View style={[styles.seal, { backgroundColor: theme.captured }]}>
-            <SymbolView
-              name="checkmark"
-              size={10}
-              tintColor={theme.onCaptured}
-              weight="bold"
-              type="monochrome"
-            />
-          </View>
-        )}
       </View>
       <View style={styles.label}>
         <Text style={[styles.number, { color: theme.secondaryText }]}>{formatNumber(number)}</Text>
@@ -190,16 +179,6 @@ const styles = StyleSheet.create({
     marginBottom: 0,
     borderRadius: RADIUS - INSET,
     overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  seal: {
-    position: 'absolute',
-    top: 6,
-    right: 6,
-    width: 20,
-    height: 20,
-    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
