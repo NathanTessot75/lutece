@@ -176,7 +176,7 @@ export function CaptureOverlay({ compass, aimed, waiting, message, collected, ai
                   <Chip icon="checkmark.seal.fill" text="Capturé" color={NIGHT.gold} />
                 ) : (
                   <Chip
-                    icon={aimed.daily ? 'flame.fill' : 'star.fill'}
+                    icon="star.fill"
                     text={
                       aimed.daily
                         ? `Défi du jour · +${pointsFor(monument.rarityTier) * DAILY_MULTIPLIER}`
