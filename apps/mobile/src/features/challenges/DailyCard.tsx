@@ -16,7 +16,7 @@ import { useDailyChallenge } from './DailyChallengeProvider';
 
 // The time left is written to the minute.
 const TICK_MS = 30_000;
-// Light on the dark card, in both appearances of the phone.
+// Light on the dark card.
 const VEIL = 'rgba(255, 255, 255, 0.12)';
 
 function Chip({ icon, text, gold = false }: { icon: SFSymbol; text: string; gold?: boolean }) {
@@ -26,10 +26,10 @@ function Chip({ icon, text, gold = false }: { icon: SFSymbol; text: string; gold
       <SymbolView
         name={icon}
         size={13}
-        tintColor={gold ? NIGHT.onGold : theme.onMap}
+        tintColor={gold ? NIGHT.onGold : theme.onAccent}
         type="monochrome"
       />
-      <Text style={[styles.chipText, { color: gold ? NIGHT.onGold : theme.onMap }]}>{text}</Text>
+      <Text style={[styles.chipText, { color: gold ? NIGHT.onGold : theme.onAccent }]}>{text}</Text>
     </View>
   );
 }
@@ -54,9 +54,9 @@ export function DailyCard() {
   }
   if (place === null) {
     return (
-      <View style={[styles.card, styles.body, { backgroundColor: theme.mapToCapture }]}>
+      <View style={[styles.card, styles.body, { backgroundColor: theme.accent }]}>
         <Text style={[styles.kicker, { color: NIGHT.gold }]}>DÉFI DU JOUR</Text>
-        <Text style={[styles.title, { color: theme.onMap }]}>Vous avez tout capturé.</Text>
+        <Text style={[styles.title, { color: theme.onAccent }]}>Vous avez tout capturé.</Text>
       </View>
     );
   }
@@ -70,7 +70,7 @@ export function DailyCard() {
     <Pressable
       style={({ pressed }) => [
         styles.card,
-        { backgroundColor: theme.mapToCapture },
+        { backgroundColor: theme.accent },
         pressed && styles.pressed,
       ]}
       onPress={() => open(place.id)}
@@ -95,7 +95,7 @@ export function DailyCard() {
             ? 'DÉFI DU JOUR · RÉUSSI'
             : `DÉFI DU JOUR · ENCORE ${formatTimeLeft(untilMidnight(now)).toLocaleUpperCase('fr')}`}
         </Text>
-        <Text style={[styles.title, { color: theme.onMap }]} numberOfLines={2}>
+        <Text style={[styles.title, { color: theme.onAccent }]} numberOfLines={2}>
           {place.title}
         </Text>
         <View style={styles.chips}>

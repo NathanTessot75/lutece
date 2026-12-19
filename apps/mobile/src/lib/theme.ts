@@ -21,7 +21,11 @@ export type Theme = {
   /** What is captured, and what is written on it. */
   captured: string;
   onCaptured: string;
-  /** The places on the map: to capture, captured, and what is drawn on them. */
+  /**
+   * The places on the map: to capture, in the gilding, softer than the slate
+   * on the map (decision of 19 December 2026), captured, and what is drawn
+   * on them.
+   */
   mapToCapture: string;
   mapCaptured: string;
   onMap: string;
@@ -62,7 +66,7 @@ const LIGHT: Theme = {
   pending: SLATE,
   captured: VERDIGRIS,
   onCaptured: POLISHED_STONE,
-  mapToCapture: SLATE,
+  mapToCapture: GILDING,
   mapCaptured: VERDIGRIS,
   onMap: POLISHED_STONE,
   muted: '#C9C0B2',

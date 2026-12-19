@@ -58,7 +58,7 @@ function isOnPosition(shown: Region, player: LatLng | null): boolean {
   );
 }
 
-/** The captured places stand out in colour (SPEC §2): slate to capture, verdigris once captured. */
+/** The captured places stand out in colour (SPEC §2): gilding to capture, verdigris once captured. */
 function placeColor(monument: MonumentPlace, captured: boolean, theme: Theme): string {
   if (captured) {
     return theme.mapCaptured;
@@ -67,7 +67,7 @@ function placeColor(monument: MonumentPlace, captured: boolean, theme: Theme): s
 }
 
 /**
- * The colour of a group: slate while some of its places remain to capture,
+ * The colour of a group: gilding while some of its places remain to capture,
  * verdigris once all are captured.
  */
 function groupColor(
