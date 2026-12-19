@@ -84,7 +84,7 @@ export function Viewfinder({ ref, active }: Props) {
   );
 }
 
-// The viewfinder is dark in both appearances of the phone, like a camera.
+// The viewfinder is dark, like a camera.
 const styles = StyleSheet.create({
   frame: {
     ...StyleSheet.absoluteFill,

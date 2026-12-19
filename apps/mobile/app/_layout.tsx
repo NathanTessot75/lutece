@@ -45,7 +45,7 @@ function Loading() {
 }
 
 export default function RootLayout() {
-  // The navigation bars follow the appearance of the phone, like the screens.
+  // The navigation bars in the colours of the screens.
   const navigationTheme = useNavigationTheme();
   const [fontsLoaded, fontsFailed] = useFonts(FONT_ASSETS);
   useEffect(() => {

@@ -39,7 +39,7 @@ type Props = {
 
 /** The monument is in the collection: the moment a capture is for. */
 export function Captured({ monument, photoFile, points, daily, onContinue }: Props) {
-  // Whatever the appearance of the phone, a victory is shown at night.
+  // A victory is shown at night.
   const theme = NIGHT;
   useNightTabBar();
   const tabBarInsets = useTabBarInsets();

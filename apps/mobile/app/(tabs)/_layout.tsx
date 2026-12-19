@@ -7,7 +7,7 @@ import { NIGHT, useTheme } from '@/lib/theme';
 
 export default function TabsLayout() {
   const phone = useTheme();
-  // A screen shown at night whatever the appearance asks for its colours.
+  // A screen shown at night asks for its colours.
   const [night, setNight] = useState(false);
   const theme = night ? NIGHT : phone;
   const host = useMemo(() => ({ setNight }), []);

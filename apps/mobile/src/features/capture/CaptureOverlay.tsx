@@ -194,7 +194,7 @@ export function CaptureOverlay({ compass, aimed, waiting, message, collected, ai
   );
 }
 
-// Over a camera, in both appearances of the phone: light on dark veils.
+// Over a camera: light on dark veils.
 const VEIL = 'rgba(0, 0, 0, 0.5)';
 const styles = StyleSheet.create({
   top: {

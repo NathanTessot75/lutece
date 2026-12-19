@@ -1,5 +1,4 @@
-import { DarkTheme, DefaultTheme } from 'expo-router';
-import { useColorScheme } from 'react-native';
+import { DefaultTheme } from 'expo-router';
 
 import type { RarityTier } from '@/db/monuments';
 
@@ -22,7 +21,7 @@ export type Theme = {
   /** What is captured, and what is written on it. */
   captured: string;
   onCaptured: string;
-  /** The places on the map, dark in both appearances: to capture, captured, and what is drawn on them. */
+  /** The places on the map: to capture, captured, and what is drawn on them. */
   mapToCapture: string;
   mapCaptured: string;
   onMap: string;
@@ -76,8 +75,8 @@ const LIGHT: Theme = {
   veil: { color: '#FFFFFF', opacity: 0.65 },
 };
 
-/** Paris at night, stone under the street lamps: the dark appearance, and
- * the screens of a victory. */
+/** Paris at night, stone under the street lamps: the screens shown dark on
+ * purpose, the camera and a victory. */
 export const NIGHT: Theme = {
   background: NIGHT_STONE,
   surface: '#24282D',
@@ -104,25 +103,26 @@ export const NIGHT: Theme = {
   veil: { color: '#0B0C0E', opacity: 0.8 },
 };
 
-/** The colours of the current appearance of the phone, light or dark. */
+/**
+ * The colours of the app: the light ones whatever the appearance of the
+ * phone (decision of 19 December 2026). Only the camera and a victory are
+ * shown at night, in the colours of NIGHT.
+ */
 export function useTheme(): Theme {
-  return useColorScheme() === 'dark' ? NIGHT : LIGHT;
+  return LIGHT;
 }
 
 /** The navigation bars and tab bar in the colours and faces of the app. */
 export function useNavigationTheme(): typeof DefaultTheme {
-  const dark = useColorScheme() === 'dark';
-  const base = dark ? DarkTheme : DefaultTheme;
-  const theme = dark ? NIGHT : LIGHT;
   return {
-    ...base,
+    ...DefaultTheme,
     colors: {
-      ...base.colors,
-      primary: theme.accent,
-      background: theme.background,
-      card: theme.background,
-      text: theme.text,
-      border: theme.separator,
+      ...DefaultTheme.colors,
+      primary: LIGHT.accent,
+      background: LIGHT.background,
+      card: LIGHT.background,
+      text: LIGHT.text,
+      border: LIGHT.separator,
     },
     fonts: {
       regular: { fontFamily: fonts.regular, fontWeight: 'normal' },

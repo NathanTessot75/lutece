@@ -392,7 +392,7 @@ export function Capture() {
 const SHUTTER_SIZE = 72;
 
 const styles = StyleSheet.create({
-  // Black under the camera, in both appearances of the phone.
+  // Black under the camera.
   screen: {
     flex: 1,
     backgroundColor: '#000000',
