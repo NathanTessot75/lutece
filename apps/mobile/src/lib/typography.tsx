@@ -1,3 +1,4 @@
+import { Fraunces_700Bold } from '@expo-google-fonts/fraunces';
 import {
   Inter_400Regular,
   Inter_500Medium,
@@ -5,23 +6,25 @@ import {
   Inter_700Bold,
   Inter_800ExtraBold,
 } from '@expo-google-fonts/inter';
-import { PlayfairDisplay_700Bold } from '@expo-google-fonts/playfair-display';
 import { type ReactNode, createContext, use } from 'react';
 import { Text as NativeText, StyleSheet, type TextProps, type TextStyle } from 'react-native';
 
 /** The faces the app loads before it shows anything. */
 export const FONT_ASSETS = {
+  Fraunces_700Bold,
   Inter_400Regular,
   Inter_500Medium,
   Inter_600SemiBold,
   Inter_700Bold,
   Inter_800ExtraBold,
-  PlayfairDisplay_700Bold,
 };
 
-/** Playfair Display for the titles, Inter for the rest (decision of 10 November 2026). */
+/**
+ * Fraunces for the titles (decision of 19 December 2026, in place of
+ * Playfair Display, seen everywhere), Inter for the rest.
+ */
 export const fonts = {
-  title: 'PlayfairDisplay_700Bold',
+  title: 'Fraunces_700Bold',
   regular: 'Inter_400Regular',
   medium: 'Inter_500Medium',
   semibold: 'Inter_600SemiBold',

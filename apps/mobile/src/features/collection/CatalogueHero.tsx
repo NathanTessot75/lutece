@@ -58,7 +58,7 @@ const styles = StyleSheet.create({
     alignItems: 'baseline',
     gap: 6,
   },
-  // Playfair draws old-style figures: « 1er » would read « ıer ».
+  // Lining figures, should the title face draw old-style ones by default.
   heroCount: {
     fontFamily: fonts.title,
     fontSize: 34,

@@ -48,10 +48,10 @@ const TOOLS = [
     url: 'https://www.apple.com/legal/internet-services/maps/',
   },
   {
-    name: 'Playfair Display',
-    what: 'Claus Eggers Sørensen : la police des titres.',
+    name: 'Fraunces',
+    what: 'Undercase Type (Phaedra Charles et Flavia Zimbardi) : la police des titres.',
     licence: 'SIL OFL 1.1',
-    url: 'https://fonts.google.com/specimen/Playfair+Display',
+    url: 'https://fonts.google.com/specimen/Fraunces',
   },
   {
     name: 'Inter',
