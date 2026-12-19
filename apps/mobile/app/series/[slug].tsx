@@ -16,7 +16,6 @@ export default function SeriesScreen() {
       {series !== undefined && (
         <SeriesCatalogue
           title={inSheet ? series.name : undefined}
-          description={series.description}
           ids={series.ids}
         />
       )}

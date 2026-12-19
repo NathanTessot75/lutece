@@ -16,12 +16,11 @@ import { type Entry, numberPlaces, rows } from './catalogue';
 type Props = {
   /** Written at the top of the page when no navigation bar shows it. */
   title?: string;
-  description: string;
   ids: readonly string[];
 };
 
 /** The places of a series, with their numbers in the collection, the captured ones in colour. */
-export function SeriesCatalogue({ title, description, ids }: Props) {
+export function SeriesCatalogue({ title, ids }: Props) {
   const db = useSQLiteContext();
   const theme = useTheme();
   const open = useOpenMonument();
@@ -59,7 +58,6 @@ export function SeriesCatalogue({ title, description, ids }: Props) {
             {title !== undefined && (
               <Text style={[styles.pageTitle, { color: theme.text }]}>{title}</Text>
             )}
-            <Text style={[styles.description, { color: theme.text }]}>{description}</Text>
             <CatalogueHero
               monuments={entries.map((entry) => entry.monument)}
               captured={byMonument}
@@ -97,11 +95,6 @@ const styles = StyleSheet.create({
     fontSize: 28,
     lineHeight: 34,
     marginTop: 60,
-    marginHorizontal: MARGIN,
-  },
-  description: {
-    fontSize: 16,
-    lineHeight: 22,
     marginHorizontal: MARGIN,
   },
 });
