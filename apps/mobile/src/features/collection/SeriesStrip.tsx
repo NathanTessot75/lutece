@@ -1,30 +1,37 @@
 import { SymbolView } from 'expo-symbols';
-import { FlatList, Image, Pressable, StyleSheet, View } from 'react-native';
+import {
+  FlatList,
+  Image,
+  type ImageSourcePropType,
+  Pressable,
+  StyleSheet,
+  View,
+} from 'react-native';
 
-import type { Capture } from '@/db/captures';
 import type { Groups } from '@/db/series';
-import { photoUri } from '@/features/capture/photos';
 import { countProgress, formatProgress, isComplete } from '@/features/game/progress';
+import { drawingOf } from '@/features/monuments/drawings';
 import { type Theme, useTheme } from '@/lib/theme';
 import { Text } from '@/lib/typography';
 
-import { latestPhoto } from './seriesCovers';
-
 const WIDTH = 136;
-const PHOTO = 88;
+const PICTURE = 88;
+const RADIUS = 16;
+// The drawing sits in a slot inside the card, as on the cards of the catalogue.
+const INSET = 4;
 
 type Series = Groups['series'][number];
 
 type CardProps = {
   series: Series;
-  photo: string | null;
+  drawing: ImageSourcePropType | null;
   captured: { has: (id: string) => boolean };
   theme: Theme;
   onPress: () => void;
 };
 
-/** A series: a photo of one of its places, its name and how far the player is. */
-function SeriesCard({ series, photo, captured, theme, onPress }: CardProps) {
+/** A series: the drawing of one of its places, its name and how far the player is. */
+function SeriesCard({ series, drawing, captured, theme, onPress }: CardProps) {
   const progress = countProgress(series.ids, captured);
   const complete = isComplete(progress);
   const share = progress.total === 0 ? 0 : progress.captured / progress.total;
@@ -39,19 +46,20 @@ function SeriesCard({ series, photo, captured, theme, onPress }: CardProps) {
       accessibilityRole="button"
       accessibilityLabel={`${series.name}, ${progress.captured} sur ${progress.total}`}
     >
-      <View style={[styles.photo, { backgroundColor: theme.background }]}>
-        <SymbolView
-          name="building.columns.fill"
-          size={30}
-          tintColor={theme.separator}
-          type="monochrome"
-        />
-        {photo !== null && (
+      <View style={[styles.picture, { backgroundColor: theme.background }]}>
+        {drawing !== null ? (
           <Image
-            source={{ uri: photo }}
-            style={StyleSheet.absoluteFill}
-            resizeMode="cover"
+            source={drawing}
+            style={styles.drawing}
+            resizeMode="contain"
             accessibilityIgnoresInvertColors
+          />
+        ) : (
+          <SymbolView
+            name="building.columns.fill"
+            size={30}
+            tintColor={theme.separator}
+            type="monochrome"
           />
         )}
       </View>
@@ -78,15 +86,14 @@ function SeriesCard({ series, photo, captured, theme, onPress }: CardProps) {
 
 type Props = {
   series: Groups['series'];
-  /** The photo of the best-known place of each series, by slug. */
+  /** The place whose drawing stands for each series, by slug. */
   covers: ReadonlyMap<string, string>;
-  captures: readonly Capture[];
   captured: { has: (id: string) => boolean };
   onOpen: (slug: string) => void;
 };
 
 /** The series, side by side, each opening the page of its places. */
-export function SeriesStrip({ series, covers, captures, captured, onOpen }: Props) {
+export function SeriesStrip({ series, covers, captured, onOpen }: Props) {
   const theme = useTheme();
   return (
     <View style={styles.strip}>
@@ -99,12 +106,11 @@ export function SeriesStrip({ series, covers, captures, captured, onOpen }: Prop
         contentContainerStyle={styles.list}
         ItemSeparatorComponent={Gap}
         renderItem={({ item }) => {
-          // The player's own photo once they captured a place of the series.
-          const own = latestPhoto(item.ids, captures);
+          const cover = covers.get(item.slug);
           return (
             <SeriesCard
               series={item}
-              photo={own === null ? (covers.get(item.slug) ?? null) : photoUri(own)}
+              drawing={cover === undefined ? null : drawingOf(cover)}
               captured={captured}
               theme={theme}
               onPress={() => onOpen(item.slug)}
@@ -139,16 +145,25 @@ const styles = StyleSheet.create({
   },
   card: {
     width: WIDTH,
-    borderRadius: 16,
+    borderRadius: RADIUS,
     overflow: 'hidden',
   },
   pressed: {
     opacity: 0.75,
   },
-  photo: {
-    height: PHOTO,
+  picture: {
+    height: PICTURE,
+    margin: INSET,
+    marginBottom: 0,
+    borderRadius: RADIUS - INSET,
+    padding: 6,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  // Sized by the slot, not by its file (which a bundled image is otherwise).
+  drawing: {
+    width: '100%',
+    height: '100%',
   },
   label: {
     paddingHorizontal: 10,

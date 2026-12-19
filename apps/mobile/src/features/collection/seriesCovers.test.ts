@@ -1,20 +1,7 @@
-import type { Capture } from '@/db/captures';
-
-import { chooseCovers, latestPhoto } from './seriesCovers';
+import { chooseCovers } from './seriesCovers';
 
 function candidate(slug: string, id: string) {
-  return { slug, id, thumbUrl: `https://commons/${id}.jpg` };
-}
-
-function capture(monumentId: string, photoFile: string | null): Capture {
-  return {
-    monumentId,
-    capturedAt: '2026-11-18T10:00:00Z',
-    photoFile,
-    points: 10,
-    latitude: 48.85,
-    longitude: 2.35,
-  };
+  return { slug, id };
 }
 
 describe('chooseCovers', () => {
@@ -24,44 +11,34 @@ describe('chooseCovers', () => {
     candidate('ponts', 'pont-neuf'),
     candidate('ponts', 'pont-marie'),
   ];
+  const drawn = () => true;
 
   it('takes the best-known place of each series', () => {
-    expect(chooseCovers(candidates, {})).toEqual(
+    expect(chooseCovers(candidates, {}, drawn)).toEqual(
       new Map([
-        ['gares', 'https://commons/orsay.jpg'],
-        ['ponts', 'https://commons/pont-neuf.jpg'],
+        ['gares', 'orsay'],
+        ['ponts', 'pont-neuf'],
       ]),
     );
   });
 
   it('takes the place chosen for a series, wherever it comes', () => {
-    const covers = chooseCovers(candidates, { gares: 'nord', ponts: 'pont-neuf' });
-    expect(covers.get('gares')).toBe('https://commons/nord.jpg');
-    expect(covers.get('ponts')).toBe('https://commons/pont-neuf.jpg');
+    const covers = chooseCovers(candidates, { gares: 'nord', ponts: 'pont-neuf' }, drawn);
+    expect(covers.get('gares')).toBe('nord');
+    expect(covers.get('ponts')).toBe('pont-neuf');
   });
 
-  it('falls back on the best known when the chosen place has no photo', () => {
-    expect(chooseCovers(candidates, { gares: 'est' }).get('gares')).toBe(
-      'https://commons/orsay.jpg',
-    );
-  });
-});
-
-describe('latestPhoto', () => {
-  const captures = [
-    capture('pont-marie', null),
-    capture('nord', 'nord.jpg'),
-    capture('pont-neuf', 'pont-neuf.jpg'),
-    capture('orsay', 'orsay.jpg'),
-  ];
-
-  it('takes the latest capture of the series that has a photo', () => {
-    expect(latestPhoto(['pont-neuf', 'pont-marie'], captures)).toBe('pont-neuf.jpg');
-    expect(latestPhoto(['orsay', 'nord'], captures)).toBe('nord.jpg');
+  it('falls back on the best known when the chosen place is not in the series', () => {
+    expect(chooseCovers(candidates, { gares: 'est' }, drawn).get('gares')).toBe('orsay');
   });
 
-  it('has none before a capture with a photo', () => {
-    expect(latestPhoto(['pont-marie'], captures)).toBeNull();
-    expect(latestPhoto(['est'], captures)).toBeNull();
+  it('passes over the places without a drawing', () => {
+    const covers = chooseCovers(candidates, { ponts: 'pont-neuf' }, (id) => id !== 'pont-neuf');
+    expect(covers.get('ponts')).toBe('pont-marie');
+    expect(covers.get('gares')).toBe('orsay');
+  });
+
+  it('has nothing for a series with no drawing', () => {
+    expect(chooseCovers(candidates, {}, (id) => id.startsWith('pont')).has('gares')).toBe(false);
   });
 });

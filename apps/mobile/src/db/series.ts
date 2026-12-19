@@ -7,11 +7,10 @@ export type Series = {
   description: string;
 };
 
-/** A place that can stand for a series, with its first photo. */
+/** A place that can stand for a series. */
 export type CoverCandidate = {
   slug: string;
   id: string;
-  thumbUrl: string;
 };
 
 /** The places that can be captured in each series and each arrondissement. */
@@ -27,13 +26,11 @@ const MEMBERS = `
   from monument_series ms join monuments m on m.id = ms.monument_id
   where m.readiness <> 'not_ready'
 `;
-// The places of each series that have a photo, the best known first.
+// The places of each series, the best known first.
 const COVER_CANDIDATES = `
-  select ms.series_slug as slug, m.id, p.thumb_url as thumbUrl
+  select ms.series_slug as slug, m.id
   from monument_series ms
   join monuments m on m.id = ms.monument_id
-  join photos p on p.monument_id = m.id
-    and p.rank = (select min(rank) from photos where monument_id = m.id)
   where m.readiness <> 'not_ready'
   order by ms.series_slug, m.rarity_score is null, m.rarity_score
 `;

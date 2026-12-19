@@ -158,7 +158,6 @@ export function Collection() {
               <SeriesStrip
                 series={groups.series}
                 covers={covers}
-                captures={captures}
                 captured={byMonument}
                 onOpen={(slug) => router.push({ pathname: '/series/[slug]', params: { slug } })}
               />
