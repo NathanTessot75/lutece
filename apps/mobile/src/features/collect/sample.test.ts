@@ -9,7 +9,7 @@ function candidate(id: string, distanceM: number, inSight = true): Candidate {
 }
 
 function scored(id: string): Scored {
-  return { ...candidate(id, 20), likeness: 0.7 };
+  return { ...candidate(id, 20), likeness: 0.7, rank: 1 };
 }
 
 describe('describeCandidates', () => {

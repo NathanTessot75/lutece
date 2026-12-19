@@ -1831,6 +1831,9 @@ choisit les candidats et l'image les départage :
 6. **Ce que la photo ne peut pas vérifier** (un lieu sans photo de référence,
    ou une capture sans photo, caméra refusée) se capture à 30 m au plus, après
    confirmation du joueur (SPEC §6.3).
+7. **Un lieu visé de loin**, à plus de 150 m (voir « La capture de loin »),
+   n'est reconnu que s'il compte aussi parmi les 5 lieux de toute l'app
+   auxquels la photo ressemble le plus.
 
 `evaluate_retrieval` lit ces règles sur les photos de référence jouées comme
 captures (lignes `leads` et `refusals` du rapport). Avec le modèle `int8`,
@@ -1853,6 +1856,41 @@ Commons, plus nettes que celles d'un téléphone dans la rue. La capture
 enregistre sa ressemblance (`image_score`) à côté de son score géométrique ;
 son score final est la ressemblance, ou le score géométrique quand la photo
 n'a rien pu dire. La phase 4 apprendra comment combiner les deux.
+
+### La capture de loin
+
+28 lieux se capturent de plus loin que les 150 m que permet le GPS
+(`review/capture_reach.csv` et la colonne `reach_m` de
+`review/landmarks.csv`) : la tour Eiffel à 800 m, la tour Montparnasse à
+1,5 km. De si loin, le cône de la boussole (30° plus son erreur, de chaque
+côté) couvre des rues entières d'autres bâtiments. Le 19 décembre 2026, au
+coin des rues d'Assas et de Vaugirard, la photo de l'immeuble d'en face a
+capturé la tour Montparnasse, à 809 m et invisible : seul candidat dans
+l'axe, elle lui ressemblait à 0,51. La photo ressemblait pourtant davantage à
+24 autres lieux de l'app.
+
+Au-delà de 150 m, l'app exige donc aussi que le lieu compte parmi les 5 lieux
+de toute l'app auxquels la photo ressemble le plus ; en deçà, rien ne change.
+L'écran de capture compare pour cela chaque photo aux photos de référence de
+tous les lieux (`lookAtAll` dans `src/features/recognition/likeness.ts`).
+
+`evaluate_retrieval` joue cette règle (lignes `far_captures` du rapport) :
+chaque photo d'un de ces lieux est une bonne capture ; chaque photo d'un autre
+lieu joue la photo d'un bâtiment que l'app ne connaît pas, avec le lieu de
+loin dans l'axe, et son propre lieu est retiré du classement. Avec le modèle
+`int8`, sans les photos écartées :
+
+| Rang exigé | Captures à tort | Bonnes captures |
+|---|---|---|
+| aucun (ressemblance ≥ 0,42 seule) | 9,3 % | 93,7 % |
+| 1er | 0,2 % | 67,7 % |
+| 3 premiers | 0,7 % | 81,0 % |
+| **5 premiers** | **1,1 %** | **84,0 %** |
+| 10 premiers | 2,2 % | 86,7 % |
+
+Une bonne photo refusée laisse le joueur se rapprocher ou viser mieux ; une
+capture à tort donne un monument qu'il n'a pas vu. Ces chiffres viennent aussi
+de photos de Commons : à revoir avec le jeu de test terrain.
 
 ## Jeu de test terrain
 

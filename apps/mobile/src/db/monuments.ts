@@ -360,21 +360,15 @@ function toLevels(blob: Uint8Array): Int8Array {
   return new Int8Array(blob.buffer, blob.byteOffset, blob.byteLength);
 }
 
-/** The vectors of the reference photos of these monuments, by monument. */
+/** The vectors of the reference photos of every place, by place: some 1.5 MB. */
 export async function listReferenceVectors(
   db: SQLiteDatabase,
-  ids: readonly string[],
 ): Promise<Map<string, ReferenceVector[]>> {
-  const vectors = new Map<string, ReferenceVector[]>();
-  if (ids.length === 0) {
-    return vectors;
-  }
-  const marks = ids.map(() => '?').join(', ');
   const rows = await db.getAllAsync<VectorRow>(
     `select monument_id as monumentId, rank, scale, vector from reference_vectors
-     where monument_id in (${marks}) order by monument_id, rank`,
-    [...ids],
+     order by monument_id, rank`,
   );
+  const vectors = new Map<string, ReferenceVector[]>();
   for (const row of rows) {
     const list = vectors.get(row.monumentId) ?? [];
     list.push({ rank: row.rank, scale: row.scale, levels: toLevels(row.vector) });

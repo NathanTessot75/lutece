@@ -1,5 +1,7 @@
+import type { Look } from '@/features/recognition/likeness';
+
 import type { Candidate, Target } from './candidates';
-import { type Decision, decideShot, refuseBeforePhoto } from './decision';
+import { type Decision, FAR_WITHIN_RANK, decideShot, refuseBeforePhoto } from './decision';
 
 function candidate(id: string, score: number, distanceM = 20, inSight = true): Candidate {
   const target: Target = { id, reachM: 0, outlines: [] };
@@ -8,9 +10,15 @@ function candidate(id: string, score: number, distanceM = 20, inSight = true): C
 
 const NONE = new Set<string>();
 
-/** How much the photo looks like each monument; the others have no reference photo. */
-function photo(likeness: Record<string, number>): (id: string) => number | null {
-  return (id) => likeness[id] ?? null;
+/**
+ * How much the photo looks like each monument, and its rank among all the
+ * places of the app (first unless told); the others have no reference photo.
+ */
+function photo(
+  likeness: Record<string, number>,
+  rank: Record<string, number> = {},
+): (id: string) => Look | null {
+  return (id) => (id in likeness ? { likeness: likeness[id], rank: rank[id] ?? 1 } : null);
 }
 
 function ids(decision: Decision): string[] {
@@ -123,6 +131,33 @@ describe('decideShot', () => {
       kind: 'nothing',
       reason: 'too_far_without_photo',
     });
+  });
+
+  it('from afar, captures only what the photo looks like more than nearly any other place', () => {
+    // From the corner of rue d'Assas, the Tour Montparnasse is 809 m away in
+    // the axis; the photo shows the building across the street, which looks
+    // more like 24 other places of the app than like the tower.
+    const tower = [candidate('tower', 0.19, 809)];
+    expect(decideShot(tower, photo({ tower: 0.51 }, { tower: 25 }), NONE)).toEqual({
+      kind: 'nothing',
+      reason: 'not_recognised',
+    });
+    const seen = decideShot(tower, photo({ tower: 0.51 }, { tower: FAR_WITHIN_RANK }), NONE);
+    expect(ids(seen)).toEqual(['tower']);
+    // Close by, the rank does not matter.
+    const near = decideShot([candidate('church', 0.6, 40)], photo({ church: 0.51 }, { church: 25 }), NONE);
+    expect(ids(near)).toEqual(['church']);
+  });
+
+  it('from afar, a tower the photo does not show leaves the church it shows', () => {
+    const candidates = [candidate('church', 0.7, 30), candidate('tower', 0.2, 600)];
+    const decision = decideShot(
+      candidates,
+      photo({ church: 0.55, tower: 0.58 }, { church: 1, tower: 12 }),
+      NONE,
+    );
+    expect(decision.kind).toBe('capture');
+    expect(ids(decision)).toEqual(['church']);
   });
 
   it('leaves aside what is not in sight', () => {

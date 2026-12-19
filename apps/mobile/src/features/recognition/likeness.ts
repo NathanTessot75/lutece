@@ -22,3 +22,35 @@ export function likeness(
   }
   return Math.max(...references.map((reference) => cosine(vector, reference)));
 }
+
+/** What a photo says of a place. */
+export type Look = {
+  /** How much the photo looks like the place. */
+  likeness: number;
+  /** 1 for the place of the app the photo looks most like; places as alike share a rank. */
+  rank: number;
+};
+
+/** How much a photo looks like each place that has reference photos, and how it ranks among them all. */
+export function lookAtAll(
+  vector: Float32Array,
+  references: ReadonlyMap<string, readonly ReferenceVector[]>,
+): Map<string, Look> {
+  const scores: [string, number][] = [];
+  for (const [id, photos] of references) {
+    const found = likeness(vector, photos);
+    if (found !== null) {
+      scores.push([id, found]);
+    }
+  }
+  scores.sort((first, second) => second[1] - first[1]);
+  const looks = new Map<string, Look>();
+  let rank = 0;
+  scores.forEach(([id, score], index) => {
+    if (index === 0 || score < scores[index - 1][1]) {
+      rank = index + 1;
+    }
+    looks.set(id, { likeness: score, rank });
+  });
+  return looks;
+}

@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BUNDLE_MODEL, BUNDLE_VERSION } from '@/db/bundle';
 import {
   type CapturableMonument,
+  type ReferenceVector,
   listCapturableAround,
   listReferenceVectors,
 } from '@/db/monuments';
@@ -30,14 +31,14 @@ import { useDailyChallenge } from '@/features/challenges/DailyChallengeProvider'
 import { useCaptures } from '@/features/collection/CapturesProvider';
 import { pointsFor } from '@/features/game/rarity';
 import { parseFootprint } from '@/features/map/footprint';
-import { likeness } from '@/features/recognition/likeness';
+import { type Look, lookAtAll } from '@/features/recognition/likeness';
 import { embedPhoto, openModel } from '@/features/recognition/model';
 import { type CompassReading, type Position, useLocationAccess } from '@/lib/location';
 import { useTabBarRoom } from '@/lib/tabBar';
 import { useTheme } from '@/lib/theme';
 import { Text } from '@/lib/typography';
 
-import { type Candidate, coneHalfWidth } from './candidates';
+import { coneHalfWidth } from './candidates';
 import { Captured } from './Captured';
 import { type CaptureMessage, CaptureOverlay } from './CaptureOverlay';
 import { ChooseMonument } from './ChooseMonument';
@@ -59,10 +60,10 @@ type Draft = Omit<NewSample, 'id' | 'photoFile' | 'labelMonumentId' | 'oblique' 
   photoUri: string | null;
 };
 
-/** What the photo says: its vector, and how much it looks like each monument. */
+/** What the photo says: its vector, and how much it looks like each place. */
 type Seen = {
   vector: Float32Array;
-  likeness: (id: string) => number | null;
+  look: (id: string) => Look | null;
 };
 
 type Stage =
@@ -105,6 +106,8 @@ export function Capture() {
   const focused = useIsFocused();
   const { position, compass, candidates } = useAim(location.granted);
   const viewfinder = useRef<ViewfinderHandle>(null);
+  // The reference photos of every place, read once: a photo is ranked among them all.
+  const references = useRef<Promise<Map<string, ReferenceVector[]>> | null>(null);
   const [stage, setStage] = useState<Stage>({ step: 'aiming' });
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   const [notice, setNotice] = useState<CaptureMessage | null>(null);
@@ -118,6 +121,9 @@ export function Capture() {
       // It will be loaded again at the first shot.
     });
   }, []);
+  useEffect(() => {
+    references.current ??= listReferenceVectors(db);
+  }, [db]);
 
   // A message goes by itself after a moment.
   useEffect(() => {
@@ -171,22 +177,19 @@ export function Capture() {
     setStage({ step: 'captured', monument, photoFile, points, daily });
   };
 
-  /** What the photo says of these monuments; nothing to look at without a photo. */
-  const lookAt = async (
-    photoUri: string | null,
-    among: readonly Candidate<AimTarget>[],
-  ): Promise<Seen | null> => {
+  /** What the photo says of every place; nothing to look at without a photo. */
+  const lookAt = async (photoUri: string | null): Promise<Seen | null> => {
     if (photoUri === null) {
       return null;
     }
     try {
-      const [vector, references] = await Promise.all([
-        embedPhoto(photoUri),
-        listReferenceVectors(db, among.map((candidate) => candidate.target.id)),
-      ]);
-      return { vector, likeness: (id) => likeness(vector, references.get(id) ?? []) };
+      references.current ??= listReferenceVectors(db);
+      const [vector, all] = await Promise.all([embedPhoto(photoUri), references.current]);
+      const looks = lookAtAll(vector, all);
+      return { vector, look: (id) => looks.get(id) ?? null };
     } catch (failure) {
       // The photo cannot vouch for anything: the geometry alone decides, from close by.
+      references.current = null;
       if (__DEV__) {
         console.warn('The photo could not be looked at', failure);
       }
@@ -235,9 +238,8 @@ export function Capture() {
     try {
       const photoUri = (await viewfinder.current?.takePicture()) ?? null;
       const shot = { photoUri, position, compass };
-      const inSight = candidates.filter((candidate) => candidate.inSight);
-      const seen = await lookAt(photoUri, inSight);
-      await follow(decideShot(candidates, seen?.likeness ?? null, captured), shot);
+      const seen = await lookAt(photoUri);
+      await follow(decideShot(candidates, seen?.look ?? null, captured), shot);
     } finally {
       setBusy(false);
     }
@@ -261,12 +263,12 @@ export function Capture() {
       const compassWorks = compass !== null && coneHalfWidth(compass.level) !== null;
       const before = refuseBeforePhoto(candidates, captured, compassWorks);
       const [seen, around] = await Promise.all([
-        lookAt(photoUri, candidates),
+        lookAt(photoUri),
         listCapturableAround(db, position, LABEL_WITHIN_M, 0),
       ]);
       const decision: Decision<AimTarget> =
         before === null
-          ? decideShot(candidates, seen?.likeness ?? null, captured)
+          ? decideShot(candidates, seen?.look ?? null, captured)
           : { kind: 'nothing', reason: before };
       const choices = labelChoices(
         candidates.map((candidate) => ({ ...candidate, title: candidate.target.monument.title })),
@@ -284,7 +286,10 @@ export function Capture() {
         headingDeg: compass?.headingDeg ?? null,
         headingLevel: compass?.level ?? null,
         vector: seen?.vector ?? null,
-        candidates: describeCandidates(candidates, seen?.likeness ?? null),
+        candidates: describeCandidates(
+          candidates,
+          seen === null ? null : (id) => seen.look(id)?.likeness ?? null,
+        ),
         decision: describeDecision(decision),
         bundleVersion: BUNDLE_VERSION,
         model: BUNDLE_MODEL,

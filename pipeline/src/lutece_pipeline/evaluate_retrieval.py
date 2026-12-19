@@ -10,6 +10,10 @@ The photos of a place taken by the same author in the same year are left out
 of what a photo is compared with: they are often the same view a few seconds
 apart, which no player's photo will be.
 
+It also plays the rule for the places aimed at from afar: the photo of a
+building that the app does not know, with such a place in the axis, should not
+capture it, while the photos of the place itself should.
+
 These figures are a first idea, not the answer: the photos of Commons are
 cleaner than those of a phone in the street (SPEC §6.3). The field test set
 of phase 4 will tell.
@@ -20,7 +24,7 @@ Run with: uv run python -m lutece_pipeline.evaluate_retrieval
 import argparse
 import json
 import logging
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -39,7 +43,7 @@ from lutece_pipeline import (
     vision,
 )
 from lutece_pipeline.geo import LAMBERT_93
-from lutece_pipeline.paths import INTERIM_DIR, PROCESSED_DIR
+from lutece_pipeline.paths import INTERIM_DIR, PROCESSED_DIR, REVIEW_DIR
 
 logger = logging.getLogger(__name__)
 
@@ -55,6 +59,11 @@ FALSE_REFUSALS = (0.01, 0.05, 0.10)
 # asking, and under which likeness nothing is recognised.
 CLEAR_LEADS = (0.05, 0.10, 0.15)
 RECOGNISED_FROM = (0.35, 0.42, 0.50)
+# Further than the GPS alone allows, the app captures a place only when the
+# photo looks like it and ranks it among the first places of the app
+# (FAR_WITHIN_RANK in decision.ts); None stands for the likeness alone.
+FAR_RECOGNISED_FROM = 0.42
+FAR_WITHIN_RANKS = (None, 1, 3, 5, 10)
 SEED = 0
 
 INDEX_PARQUET = fetch_reference_photos.INDEX_PARQUET
@@ -62,6 +71,9 @@ GEOMETRIES_PARQUET = geometry.GEOMETRIES_PARQUET
 PLACES_PARQUET = landmark_places.PLACES_PARQUET
 EMBEDDINGS_FOLDER = embed_references.EMBEDDINGS_FOLDER
 REPORT_JSON = PROCESSED_DIR / "retrieval_evaluation.json"
+# The distances from which a few monuments may be captured, as the bundle step
+# reads them; that step leads back to this one, so it is named here.
+REACHES_CSV = REVIEW_DIR / "capture_reach.csv"
 # Written by the check of the reference photos, which reads this step's module:
 # named here rather than imported.
 CHECKS_PARQUET = INTERIM_DIR / "reference_photo_checks.parquet"
@@ -261,6 +273,81 @@ def measure(queries: pd.DataFrame, wrong: np.ndarray) -> dict[str, Any]:
     }
 
 
+def far_places(reaches: pd.DataFrame, places: pd.DataFrame) -> frozenset[str]:
+    """The places that can be captured from further than the GPS alone allows."""
+    monuments = reaches.loc[reaches["reach_m"] > NEIGHBOUR_M, "merimee_id"]
+    landmarks = places.loc[places["reach_m"] > NEIGHBOUR_M, "qid"]
+    return frozenset(monuments) | frozenset(landmarks)
+
+
+def likeness_table(photos: Photos) -> tuple[list[str], np.ndarray]:
+    """The likeness of each photo with each place, one column per place.
+
+    A photo is not compared with itself, with the same file serving another
+    place, nor with the photos of its own place taken in the same session.
+    """
+    places = sorted(set(photos.places))
+    owners = np.array(photos.places)
+    titles = np.array(photos.titles)
+    sessions = np.array(photos.sessions)
+    cosines = photos.vectors @ photos.vectors.T
+    same_file = titles[:, None] == titles[None, :]
+    same_session = (sessions[:, None] == sessions[None, :]) & (
+        owners[:, None] == owners[None, :]
+    )
+    cosines[same_file | same_session] = -np.inf
+    order = np.argsort(owners, kind="stable")
+    starts = np.searchsorted(owners[order], places)
+    return places, np.maximum.reduceat(cosines[:, order], starts, axis=1)
+
+
+def read_far_rule(photos: Photos, far: Collection[str]) -> dict[str, Any]:
+    """What the rule for the places aimed at from afar does, at each rank.
+
+    Each photo of such a place plays a right capture. Each photo of another
+    place plays the photo of a building that the app does not know, with the
+    place from afar in the axis: its own place is left out of the ranking. A
+    capture is taken when the likeness reaches the threshold and the place
+    ranks within the limit.
+    """
+    places, table = likeness_table(photos)
+    owner = np.array([places.index(place) for place in photos.places])
+    lines = np.arange(len(owner))
+    right: list[np.ndarray] = []
+    wrong: list[np.ndarray] = []
+    for column, place in enumerate(places):
+        if place not in far:
+            continue
+        likeness = table[:, column]
+        greater = table > likeness[:, None]
+        greater[lines, owner] = False
+        rank = 1 + greater.sum(axis=1)
+        pairs = np.column_stack([likeness, rank])
+        right.append(pairs[(owner == column) & np.isfinite(likeness)])
+        wrong.append(pairs[owner != column])
+    if not right:
+        return {}
+    shown, unknown = np.concatenate(right), np.concatenate(wrong)
+
+    def taken(pairs: np.ndarray, limit: int | None) -> float:
+        kept = pairs[:, 0] >= FAR_RECOGNISED_FROM
+        if limit is not None:
+            kept &= pairs[:, 1] <= limit
+        return round(float(kept.mean()), 3)
+
+    return {
+        "far_places": len(right),
+        "far_captures": [
+            {
+                "within_rank": limit,
+                "wrong_captures": taken(unknown, limit),
+                "right_captures": taken(shown, limit),
+            }
+            for limit in FAR_WITHIN_RANKS
+        ],
+    }
+
+
 def agreement(expected: vision.Vectors, given: vision.Vectors) -> dict[str, float]:
     """How close the vectors of a lighter model are to those of the trained one."""
     cosines = (expected * given).sum(axis=1)
@@ -275,6 +362,7 @@ def evaluate(
     neighbours: Mapping[str, Sequence[str]],
     folder: Path,
     set_aside: frozenset[tuple[str, str]] = frozenset(),
+    far: Collection[str] = frozenset(),
 ) -> list[dict[str, Any]]:
     """Measure every set of vectors found in the folder, with all the photos
     and, when some were set aside, with those that remain."""
@@ -289,11 +377,11 @@ def evaluate(
                 continue
             titles, vectors = embed_references.read_embeddings(path)
             for photos, rows in sets:
-                queries, wrong = score_queries(
-                    gather(rows, titles, vectors), neighbours
-                )
+                gathered = gather(rows, titles, vectors)
+                queries, wrong = score_queries(gathered, neighbours)
                 run = {"model": model, "framing": framing, "photos": photos}
                 run |= measure(queries, wrong)
+                run |= read_far_rule(gathered, far)
                 if model == "float32":
                     trained[framing] = (titles, vectors)
                 elif framing in trained and trained[framing][0] == titles:
@@ -311,8 +399,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 
-    footprints = read_footprints(
-        gpd.read_parquet(GEOMETRIES_PARQUET), gpd.read_parquet(PLACES_PARQUET)
+    places = gpd.read_parquet(PLACES_PARQUET)
+    footprints = read_footprints(gpd.read_parquet(GEOMETRIES_PARQUET), places)
+    reaches = (
+        pd.read_csv(REACHES_CSV)
+        if REACHES_CSV.exists()
+        else pd.DataFrame({"merimee_id": [], "reach_m": []})
     )
     index = pd.read_parquet(INDEX_PARQUET).to_dict("records")
     with_photos = sorted({row["merimee_id"] for row in index})
@@ -322,7 +414,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         checks = pd.read_parquet(CHECKS_PARQUET)
         aside = checks[~checks["kept"]]
         set_aside = frozenset(zip(aside["merimee_id"], aside["title"], strict=True))
-    runs = evaluate(index, neighbours, EMBEDDINGS_FOLDER, set_aside)
+    far = far_places(reaches, places)
+    runs = evaluate(index, neighbours, EMBEDDINGS_FOLDER, set_aside, far)
 
     report = {"neighbour_m": NEIGHBOUR_M, "runs": runs}
     REPORT_JSON.parent.mkdir(parents=True, exist_ok=True)

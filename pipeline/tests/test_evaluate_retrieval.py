@@ -217,7 +217,9 @@ def test_measures_are_written_for_every_set_of_vectors(
         crs=4326,
     ).to_parquet(tmp_path / "geometries.parquet")
     gpd.GeoDataFrame(
-        {"qid": ["tower"]}, geometry=[box(2.3415, 48.850, 2.3417, 48.8502)], crs=4326
+        {"qid": ["tower"], "reach_m": [800]},
+        geometry=[box(2.3415, 48.850, 2.3417, 48.8502)],
+        crs=4326,
     ).to_parquet(tmp_path / "places.parquet")
     paths = {
         "INDEX_PARQUET": tmp_path / "index.parquet",
@@ -226,6 +228,7 @@ def test_measures_are_written_for_every_set_of_vectors(
         "EMBEDDINGS_FOLDER": folder,
         "REPORT_JSON": tmp_path / "report.json",
         "CHECKS_PARQUET": tmp_path / "checks.parquet",
+        "REACHES_CSV": tmp_path / "capture_reach.csv",
     }
     for name, path in paths.items():
         monkeypatch.setattr(evaluate_retrieval, name, path)
@@ -246,6 +249,55 @@ def test_measures_are_written_for_every_set_of_vectors(
     assert trained["separation_from_places_around"] == 1.0
     assert "agreement_with_float32" not in trained
     assert 0.9 < light["agreement_with_float32"]["least"] <= 1.0
+    # The tower may be captured from afar: the rule is played on its photos.
+    assert trained["far_places"] == 1
+    assert [rule["within_rank"] for rule in trained["far_captures"]] == [
+        None,
+        1,
+        3,
+        5,
+        10,
+    ]
+
+
+def test_places_aimed_at_from_afar_are_those_reaching_past_the_gps() -> None:
+    reaches = pd.DataFrame({"merimee_id": ["PA1", "PA2"], "reach_m": [150, 300]})
+    places = pd.DataFrame({"qid": ["Q1", "Q2"], "reach_m": [0, 1500]})
+    assert evaluate_retrieval.far_places(reaches, places) == {"PA2", "Q2"}
+
+
+def test_far_rule_keeps_out_a_building_that_looks_more_like_another_place() -> None:
+    # A tower seen from afar; a school that the app does not know looks like
+    # the tower, but more like the church.
+    photos = evaluate_retrieval.Photos(
+        places=["tower", "tower", "church", "church", "school", "bridge", "bridge"],
+        titles=[f"File:{line}.jpg" for line in range(7)],
+        sessions=["a", "b", "c", "d", "e", "f", "g"],
+        vectors=np.array(
+            [
+                NORTH,
+                unit(0.2, 1, 0),
+                EAST,
+                unit(1, 0.1, 0),
+                unit(1, 0.7, 0),
+                UP,
+                unit(0, 0.1, 1),
+            ]
+        ),
+    )
+    rules = evaluate_retrieval.read_far_rule(photos, frozenset({"tower"}))
+    assert rules["far_places"] == 1
+    assert {
+        rule["within_rank"]: (rule["wrong_captures"], rule["right_captures"])
+        for rule in rules["far_captures"]
+    } == {
+        None: (0.2, 1.0),
+        1: (0.0, 1.0),
+        3: (0.2, 1.0),
+        5: (0.2, 1.0),
+        10: (0.2, 1.0),
+    }
+    assert evaluate_retrieval.read_far_rule(photos, frozenset()) == {}
 
 
 def test_runs_with_and_without_the_photos_set_aside(tmp_path: Path) -> None:

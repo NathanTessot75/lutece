@@ -1,4 +1,6 @@
-import type { Candidate, Target } from './candidates';
+import type { Look } from '@/features/recognition/likeness';
+
+import { type Candidate, FURTHEST_LIMIT_M, type Target } from './candidates';
 
 /** Why pressing the shutter captures nothing. */
 export type Refusal =
@@ -12,6 +14,8 @@ export type Refusal =
 /** A candidate with how much the photo looks like it; none without a reference photo. */
 export type Scored<T extends Target = Target> = Candidate<T> & {
   likeness: number | null;
+  /** 1 when the photo looks more like it than like any other place of the app. */
+  rank: number | null;
 };
 
 /** What a shot does once the photo is looked at. */
@@ -32,6 +36,15 @@ export const CLEAR_LEAD = 0.1;
 // SPEC §6.3: what the photo cannot vouch for is captured from close by only,
 // and once the player has confirmed it.
 export const UNSEEN_WITHIN_M = 30;
+// Further than the GPS alone allows, a monument is aimed at from afar: a tower
+// or a dome seen down a street. Its cone then covers whole streets of other
+// buildings, and the photo of a building the app does not know reaches the
+// likeness above 9 times in 100 (pipeline README, « La capture de loin »).
+// From afar, the photo must also rank the monument among the first places of
+// the app it looks like: 1 time in 100, for 1 photo of the monument in 10
+// turned down.
+export const FAR_FROM_M = FURTHEST_LIMIT_M;
+export const FAR_WITHIN_RANK = 5;
 const MAX_CHOICES = 3;
 
 /**
@@ -61,6 +74,17 @@ function looks(candidate: Scored): number {
   return candidate.likeness ?? -1;
 }
 
+/** Whether the photo shows the candidate: enough like it, and from afar, among the places it looks most like. */
+function shows(candidate: Scored): boolean {
+  if (looks(candidate) < RECOGNISED_FROM) {
+    return false;
+  }
+  return (
+    candidate.distanceM <= FAR_FROM_M ||
+    (candidate.rank !== null && candidate.rank <= FAR_WITHIN_RANK)
+  );
+}
+
 /** What cannot be recognised on the photo: captured from close by, once confirmed. */
 function closeByOnly<T extends Target>(
   unseen: readonly Scored<T>[],
@@ -75,28 +99,29 @@ function closeByOnly<T extends Target>(
 
 /**
  * Decide which monument a shot captures. The geometry has chosen the
- * candidates, best first; the photo tells them apart. `likeness` is `null`
- * when there is no photo to look at.
+ * candidates, best first; the photo tells them apart. `look` is `null` when
+ * there is no photo to look at, and gives `null` for a place without a
+ * reference photo.
  */
 export function decideShot<T extends Target>(
   candidates: readonly Candidate<T>[],
-  likeness: ((id: string) => number | null) | null,
+  look: ((id: string) => Look | null) | null,
   captured: { has: (id: string) => boolean },
 ): Decision<T> {
   const inSight: Scored<T>[] = candidates
     .filter((candidate) => candidate.inSight)
-    .map((candidate) => ({
-      ...candidate,
-      likeness: likeness === null ? null : likeness(candidate.target.id),
-    }));
+    .map((candidate) => {
+      const seen = look === null ? null : look(candidate.target.id);
+      return { ...candidate, likeness: seen?.likeness ?? null, rank: seen?.rank ?? null };
+    });
   const open = inSight.filter((candidate) => !captured.has(candidate.target.id));
-  if (likeness === null) {
+  if (look === null) {
     // Without a photo, the geometry is all there is.
     return closeByOnly(open, 'too_far_without_photo');
   }
 
   const recognised = inSight
-    .filter((candidate) => looks(candidate) >= RECOGNISED_FROM)
+    .filter(shows)
     .sort((first, second) => looks(second) - looks(first));
   const best = recognised.find((candidate) => !captured.has(candidate.target.id));
   // A monument already captured that the photo shows more than any other.
