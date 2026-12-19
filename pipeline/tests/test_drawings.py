@@ -100,3 +100,64 @@ def test_the_index_requires_every_drawing_in_order() -> None:
     assert index.index(
         "'aaa': require('../../../assets/drawings/aaa.webp')"
     ) < index.index("'bbb': require('../../../assets/drawings/bbb.webp')")
+
+
+def test_a_run_cuts_again_only_what_changed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sheets = tmp_path / "drawings"
+    sheets.mkdir()
+    sheet_with_a_house().save(sheets / "a.png")
+    sheet_with_a_house().rotate(180).save(sheets / "b.png")
+    review = tmp_path / "drawings.csv"
+    review.write_text(HEADER + "PA00085784,Bourse,a.png\nQ323767,Tour,b.png\n")
+    app = tmp_path / "app"
+    paths = {
+        "DRAWINGS_CSV": review,
+        "SOURCE_FOLDER": sheets,
+        "OUTPUT_FOLDER": app,
+        "INDEX_TS": tmp_path / "drawingFiles.ts",
+        "MANIFEST_JSON": tmp_path / "drawings.json",
+    }
+    for name, path in paths.items():
+        monkeypatch.setattr(drawings, name, path)
+    # The sheets are small: no need to blow them up to cut them.
+    monkeypatch.setattr(drawings, "WORK_WIDTH", 400)
+    cut: list[str] = []
+    cut_file = drawings.cut_file
+
+    def counted(source: Path, target: Path) -> tuple[int, int]:
+        cut.append(source.name)
+        return cut_file(source, target)
+
+    monkeypatch.setattr(drawings, "cut_file", counted)
+    bourse = drawings.place_id("PA00085784")
+    tour = drawings.place_id("Q323767")
+
+    assert drawings.main(["--jobs", "1"]) == 0
+    assert sorted(cut) == ["a.png", "b.png"]
+    assert sorted(path.stem for path in app.iterdir()) == sorted([bourse, tour])
+
+    cut.clear()
+    assert drawings.main(["--jobs", "1"]) == 0
+    assert cut == []
+
+    # A sheet drawn again, then a setting of the cut, then a request.
+    sheet_with_a_house().rotate(90, expand=True).save(sheets / "a.png")
+    assert drawings.main(["--jobs", "1"]) == 0
+    assert cut == ["a.png"]
+    cut.clear()
+    monkeypatch.setattr(drawings, "LONGEST_SIDE", 200)
+    assert drawings.main(["--jobs", "1"]) == 0
+    assert sorted(cut) == ["a.png", "b.png"]
+    cut.clear()
+    assert drawings.main(["--jobs", "1", "--all"]) == 0
+    assert sorted(cut) == ["a.png", "b.png"]
+
+    # A drawing that the review drops leaves the app and its index.
+    review.write_text(HEADER + "Q323767,Tour,b.png\n")
+    cut.clear()
+    assert drawings.main(["--jobs", "1"]) == 0
+    assert cut == []
+    assert [path.stem for path in app.iterdir()] == [tour]
+    assert bourse not in (tmp_path / "drawingFiles.ts").read_text()

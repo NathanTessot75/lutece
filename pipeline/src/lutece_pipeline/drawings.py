@@ -9,15 +9,22 @@ and touches the edge of the sheet; it becomes transparent, the edge of the
 drawing fading as the watercolour does, and the drawing is trimmed to what is
 left. One WebP per place goes into the app, with the list it requires them by.
 
+Cutting takes some ten seconds a drawing: the drawings are cut side by side,
+and a run cuts again only those whose sheet or settings changed since the last.
+
 Run with: uv run python -m lutece_pipeline.drawings
 """
 
 import argparse
 import csv
+import hashlib
+import json
 import logging
+import os
 import re
 import uuid
 from collections.abc import Sequence
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from typing import NamedTuple
 
@@ -25,7 +32,7 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 from lutece_pipeline import load_postgres
-from lutece_pipeline.paths import PIPELINE_ROOT, RAW_DIR, REVIEW_DIR
+from lutece_pipeline.paths import INTERIM_DIR, PIPELINE_ROOT, RAW_DIR, REVIEW_DIR
 
 logger = logging.getLogger(__name__)
 
@@ -34,16 +41,19 @@ SOURCE_FOLDER = RAW_DIR / "drawings"
 APP_FOLDER = PIPELINE_ROOT.parent / "apps" / "mobile"
 OUTPUT_FOLDER = APP_FOLDER / "assets" / "drawings"
 INDEX_TS = APP_FOLDER / "src" / "features" / "monuments" / "drawingFiles.ts"
+# What made each drawing of the app: the next run cuts again only what changed.
+MANIFEST_JSON = INTERIM_DIR / "drawings.json"
 # How the index finds the drawings, from where it stands.
 INDEX_TO_OUTPUT = "../../../assets/drawings"
 
 MERIMEE_KEY = re.compile(r"^PA\d{8}$")
 WIKIDATA_KEY = re.compile(r"^Q\d+$")
 
-# The drawing is cut at this width: the widest ones, once trimmed, still
-# cover the page of a place on a phone (some 1,200 pixels across).
+# The drawing is cut at this width, then kept at most this long: the page of
+# a place shows it some 1,090 pixels across at most on a 6.3-inch phone, and a
+# watercolour loses nothing to the difference, while the app carries 340 of them.
 WORK_WIDTH = 1600
-LONGEST_SIDE = 1200
+LONGEST_SIDE = 1000
 WEBP_QUALITY = 80
 # The paper's colour is read on this band along the edges of the sheet.
 EDGE_BAND = 40
@@ -186,6 +196,41 @@ def to_longest(image: Image.Image, longest: int) -> Image.Image:
     return image.resize(size, Image.Resampling.LANCZOS)
 
 
+def fingerprint(source: Path) -> str:
+    """What a drawing of the app is made of: its sheet and the settings of the cut."""
+    settings = (
+        WORK_WIDTH,
+        LONGEST_SIDE,
+        WEBP_QUALITY,
+        EDGE_BAND,
+        GRAIN_BLUR,
+        PAPER_DISTANCE,
+        FADE_FROM,
+        FADE_OVER,
+        SPECK_SIZE,
+        CORE_SIZE,
+        VISIBLE_ALPHA,
+    )
+    digest = hashlib.sha256(source.read_bytes())
+    digest.update(json.dumps(settings).encode())
+    return digest.hexdigest()[:16]
+
+
+def cut_file(source: Path, target: Path) -> tuple[int, int]:
+    """Cut one sheet into the WebP the app carries, and give its size."""
+    with Image.open(source) as sheet:
+        cut = to_longest(cut_out(to_width(sheet, WORK_WIDTH)), LONGEST_SIDE)
+    cut.save(target, "WEBP", quality=WEBP_QUALITY, method=6)
+    return cut.size
+
+
+def read_manifest(path: Path) -> dict[str, str]:
+    """The fingerprint of each drawing of the app, by place, from the last run."""
+    if not path.exists():
+        return {}
+    return dict(json.loads(path.read_text(encoding="utf-8")))
+
+
 def render_index(ids: Sequence[str]) -> str:
     """The list the app requires the drawings by: Metro bundles a literal require only."""
     lines = [
@@ -209,44 +254,77 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Cut the drawings of the places out of their paper, for the app."
     )
-    parser.parse_args(argv)
+    parser.add_argument(
+        "--all",
+        action="store_true",
+        help="cut every drawing again, even those that did not change",
+    )
+    parser.add_argument(
+        "--jobs",
+        type=int,
+        default=os.cpu_count() or 1,
+        help="how many drawings to cut at once (default: one per core)",
+    )
+    args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 
     drawings = read_drawings(DRAWINGS_CSV)
     OUTPUT_FOLDER.mkdir(parents=True, exist_ok=True)
-    written: list[str] = []
+    before = {} if args.all else read_manifest(MANIFEST_JSON)
+    made: dict[str, str] = {}
+    to_cut: list[tuple[Drawing, Path, Path]] = []
     for drawing in drawings:
         source = SOURCE_FOLDER / drawing.file
         if not source.exists():
             raise FileNotFoundError(f"{drawing.key} ({drawing.name}): no {source}")
-        with Image.open(source) as sheet:
-            cut = to_longest(cut_out(to_width(sheet, WORK_WIDTH)), LONGEST_SIDE)
         one = place_id(drawing.key)
         target = OUTPUT_FOLDER / f"{one}.webp"
-        cut.save(target, "WEBP", quality=WEBP_QUALITY, method=6)
-        written.append(one)
-        logger.info(
-            "%s: %d×%d, %d KB",
-            drawing.name,
-            cut.width,
-            cut.height,
-            target.stat().st_size // 1024,
-        )
+        made[one] = fingerprint(source)
+        if before.get(one) != made[one] or not target.exists():
+            to_cut.append((drawing, source, target))
+    logger.info(
+        "%d drawings, %d to cut, %d unchanged",
+        len(drawings),
+        len(to_cut),
+        len(drawings) - len(to_cut),
+    )
+
+    sources = [source for _, source, _ in to_cut]
+    targets = [target for _, _, target in to_cut]
+    if args.jobs > 1 and len(to_cut) > 1:
+        with ProcessPoolExecutor(max_workers=args.jobs) as pool:
+            sizes = pool.map(cut_file, sources, targets)
+            for (drawing, _, target), (width, height) in zip(
+                to_cut, sizes, strict=True
+            ):
+                log_cut(drawing, target, width, height)
+    else:
+        for drawing, source, target in to_cut:
+            log_cut(drawing, target, *cut_file(source, target))
+
     # A drawing that the review no longer lists leaves the app.
     for stale in OUTPUT_FOLDER.iterdir():
-        if stale.stem not in written or stale.suffix != ".webp":
+        if stale.stem not in made or stale.suffix != ".webp":
             stale.unlink()
             logger.info("Removed %s", stale.name)
-    INDEX_TS.write_text(render_index(written), encoding="utf-8")
+    INDEX_TS.write_text(render_index(list(made)), encoding="utf-8")
+    MANIFEST_JSON.parent.mkdir(parents=True, exist_ok=True)
+    MANIFEST_JSON.write_text(json.dumps(made, indent=1, sort_keys=True) + "\n")
 
-    total = sum((OUTPUT_FOLDER / f"{one}.webp").stat().st_size for one in written)
+    total = sum((OUTPUT_FOLDER / f"{one}.webp").stat().st_size for one in made)
     logger.info(
         "Wrote %d drawings (%.1f MB) and %s",
-        len(written),
+        len(made),
         total / 1e6,
         INDEX_TS.name,
     )
     return 0
+
+
+def log_cut(drawing: Drawing, target: Path, width: int, height: int) -> None:
+    logger.info(
+        "%s: %d×%d, %d KB", drawing.name, width, height, target.stat().st_size // 1024
+    )
 
 
 if __name__ == "__main__":
