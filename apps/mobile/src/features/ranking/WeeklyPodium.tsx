@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { formatPoints } from '@/features/game/rarity';
 import { supabase } from '@/lib/supabase';
-import { type Theme, useTheme } from '@/lib/theme';
+import { NIGHT, type Theme, useTheme } from '@/lib/theme';
 import { Text, fonts } from '@/lib/typography';
 
 import { useRanking } from './RankingProvider';
@@ -17,6 +17,11 @@ const TICK_MS = 60_000;
 // The steps from left to right: the second, the first, the third.
 const STEPS = [1, 0, 2];
 const STEP_HEIGHTS = [56, 40, 28];
+// The card is slate, the one dark card of the page: light on it, in shades.
+const SOFT = 'rgba(251, 248, 242, 0.7)';
+const SILVER = 'rgba(251, 248, 242, 0.24)';
+const BRONZE = 'rgba(251, 248, 242, 0.12)';
+const RULE = 'rgba(251, 248, 242, 0.16)';
 
 function ordinal(rank: number): string {
   return `${rank}${rank === 1 ? 'er' : 'e'}`;
@@ -24,23 +29,23 @@ function ordinal(rank: number): string {
 
 function Step({ place, standing, theme }: { place: number; standing?: Standing; theme: Theme }) {
   const first = place === 0;
-  const color = first ? theme.gold : place === 1 ? theme.muted : theme.separator;
+  const color = first ? theme.gold : place === 1 ? SILVER : BRONZE;
   return (
     <View style={styles.column}>
       <Text
         style={[
           styles.name,
-          { color: standing === undefined ? theme.secondaryText : standing.isMe ? theme.accent : theme.text },
+          { color: standing === undefined ? SOFT : standing.isMe ? NIGHT.gold : theme.onAccent },
         ]}
         numberOfLines={1}
       >
         {standing?.username ?? '—'}
       </Text>
-      <Text style={[styles.points, { color: theme.secondaryText }]} numberOfLines={1}>
+      <Text style={[styles.points, { color: SOFT }]} numberOfLines={1}>
         {standing === undefined ? ' ' : formatPoints(standing.points)}
       </Text>
       <View style={[styles.step, { height: STEP_HEIGHTS[place], backgroundColor: color }]}>
-        <Text style={[styles.stepRank, { color: first ? theme.onGold : theme.text }]}>
+        <Text style={[styles.stepRank, { color: first ? theme.onGold : theme.onAccent }]}>
           {standing?.rank ?? place + 1}
         </Text>
       </View>
@@ -109,7 +114,7 @@ export function WeeklyPodium() {
     <Pressable
       style={({ pressed }) => [
         styles.card,
-        { backgroundColor: theme.surface },
+        { backgroundColor: theme.accent },
         pressed && styles.pressed,
       ]}
       onPress={() => router.push('/leaderboard')}
@@ -118,7 +123,7 @@ export function WeeklyPodium() {
         .map((standing) => `${ordinal(standing.rank)} ${standing.username}, ${formatPoints(standing.points)}`)
         .join(' ; ')}`}
     >
-      <Text style={[styles.kicker, { color: theme.accent }]}>
+      <Text style={[styles.kicker, { color: NIGHT.gold }]}>
         {`CETTE SEMAINE · ENCORE ${left.toLocaleUpperCase('fr')}`}
       </Text>
       <View style={styles.podium}>
@@ -127,18 +132,18 @@ export function WeeklyPodium() {
         ))}
       </View>
       {(unreachable || standings !== null) && (
-        <Text style={[styles.line, { color: theme.secondaryText }]}>
+        <Text style={[styles.line, { color: SOFT }]}>
           {unreachable
             ? 'Classement indisponible pour l’instant (pas de réseau ?).'
             : standingLine(standings ?? [])}
         </Text>
       )}
-      <View style={[styles.footer, { borderTopColor: theme.separator }]}>
-        <Text style={[styles.more, { color: theme.text }]}>Tout le classement</Text>
+      <View style={[styles.footer, { borderTopColor: RULE }]}>
+        <Text style={[styles.more, { color: theme.onAccent }]}>Tout le classement</Text>
         <SymbolView
           name="chevron.right"
           size={13}
-          tintColor={theme.secondaryText}
+          tintColor={SOFT}
           weight="semibold"
           type="monochrome"
         />
