@@ -7,7 +7,6 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { countMonuments } from '@/db/monuments';
 import { useCaptures } from '@/features/collection/CapturesProvider';
 import { totalPoints } from '@/features/game/rarity';
-import { useGroups } from '@/features/progress/useGroups';
 import { formatCount } from '@/lib/format';
 import { useTheme } from '@/lib/theme';
 import { Text, fonts } from '@/lib/typography';
@@ -49,7 +48,7 @@ function Tile({ figure }: { figure: Figure }) {
           </Text>
         )}
       </Text>
-      {/* Three tiles abreast: a long word shrinks rather than breaks. */}
+      {/* A long word shrinks rather than breaks. */}
       <Text
         style={[styles.label, { color: theme.secondaryText }]}
         numberOfLines={1}
@@ -62,19 +61,16 @@ function Tile({ figure }: { figure: Figure }) {
   );
 }
 
-/** What the player has done, in three figures that lead to the details. */
+/** What the player has done, in two figures: the points, and the places captured. */
 export function PlayerFigures() {
   const db = useSQLiteContext();
-  const { captures, byMonument } = useCaptures();
-  const groups = useGroups();
+  const { captures } = useCaptures();
   const [places, setPlaces] = useState<number | null>(null);
 
   useEffect(() => {
     void countMonuments(db).then(setPlaces);
   }, [db]);
 
-  const arrondissements = groups?.arrondissements ?? [];
-  const visited = arrondissements.filter((group) => group.ids.some((id) => byMonument.has(id)));
   const figures: Figure[] = [
     { icon: 'star.fill', value: totalPoints(captures), label: 'Points' },
     {
@@ -82,14 +78,6 @@ export function PlayerFigures() {
       value: captures.length,
       outOf: places ?? undefined,
       label: captures.length > 1 ? 'Lieux capturés' : 'Lieu capturé',
-      href: '/collection',
-    },
-    {
-      icon: 'map.fill',
-      value: visited.length,
-      outOf: arrondissements.length,
-      label: visited.length > 1 ? 'Arrondissements' : 'Arrondissement',
-      // The collection lists the places by arrondissement.
       href: '/collection',
     },
   ];
@@ -110,7 +98,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
   },
   tile: {
-    flexBasis: '30%',
+    flexBasis: '40%',
     flexGrow: 1,
     borderRadius: 16,
     padding: 14,
