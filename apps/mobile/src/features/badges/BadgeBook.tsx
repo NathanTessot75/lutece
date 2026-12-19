@@ -63,16 +63,12 @@ export function BadgeBook() {
     return <View style={[styles.screen, { backgroundColor: theme.background }]} />;
   }
   const tileWidth = (width - 2 * SIDE - (COLUMNS - 1) * GAP) / COLUMNS;
-  const won = states.filter((state) => state.wonAt !== null).length;
   return (
     <ScrollView
       style={[styles.screen, { backgroundColor: theme.background }]}
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={styles.content}
     >
-      <Text style={[styles.summary, { color: theme.secondaryText }]}>
-        {won} {won > 1 ? 'badges gagnés' : 'badge gagné'} sur {states.length}
-      </Text>
       {FAMILIES.map(({ family, name }) => {
         const members = states.filter((state) => state.badge.family === family);
         return (
@@ -93,7 +89,6 @@ export function BadgeBook() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { paddingHorizontal: SIDE, paddingBottom: 32 },
-  summary: { fontSize: 15, paddingTop: 8 },
   section: {
     fontSize: 13,
     fontWeight: '600',
