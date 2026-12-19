@@ -5,7 +5,6 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { countMonuments } from '@/db/monuments';
-import { useBadgeBook } from '@/features/badges/useBadgeBook';
 import { useCaptures } from '@/features/collection/CapturesProvider';
 import { totalPoints } from '@/features/game/rarity';
 import { useGroups } from '@/features/progress/useGroups';
@@ -50,17 +49,24 @@ function Tile({ figure }: { figure: Figure }) {
           </Text>
         )}
       </Text>
-      <Text style={[styles.label, { color: theme.secondaryText }]}>{figure.label}</Text>
+      {/* Three tiles abreast: a long word shrinks rather than breaks. */}
+      <Text
+        style={[styles.label, { color: theme.secondaryText }]}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.75}
+      >
+        {figure.label}
+      </Text>
     </Pressable>
   );
 }
 
-/** What the player has done, in four figures that lead to the details. */
+/** What the player has done, in three figures that lead to the details. */
 export function PlayerFigures() {
   const db = useSQLiteContext();
   const { captures, byMonument } = useCaptures();
   const groups = useGroups();
-  const badges = useBadgeBook();
   const [places, setPlaces] = useState<number | null>(null);
 
   useEffect(() => {
@@ -83,14 +89,8 @@ export function PlayerFigures() {
       value: visited.length,
       outOf: arrondissements.length,
       label: visited.length > 1 ? 'Arrondissements' : 'Arrondissement',
-      href: '/progress',
-    },
-    {
-      icon: 'rosette',
-      value: badges?.filter((badge) => badge.wonAt !== null).length ?? 0,
-      outOf: badges?.length,
-      label: 'Badges',
-      href: '/badges',
+      // The collection lists the places by arrondissement.
+      href: '/collection',
     },
   ];
   return (
@@ -110,7 +110,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
   },
   tile: {
-    flexBasis: '47%',
+    flexBasis: '30%',
     flexGrow: 1,
     borderRadius: 16,
     padding: 14,

@@ -2,6 +2,7 @@ import Constants from 'expo-constants';
 import { Stack, useRouter } from 'expo-router';
 import { ScrollView, StyleSheet } from 'react-native';
 
+import { BadgeStrip } from '@/features/badges/BadgeStrip';
 import { useContribution } from '@/features/contribute/ContributeProvider';
 import { LinkRow } from '@/features/navigation/LinkRow';
 import { PlayerCard } from '@/features/profile/PlayerCard';
@@ -16,7 +17,7 @@ function Heading({ children }: { children: string }) {
   return <Text style={[styles.heading, { color: theme.secondaryText }]}>{children}</Text>;
 }
 
-/** The player: who they are, what they have done, their settings, and what Lutèce owes to others. */
+/** The player: who they are, what they have done, their badges, their settings, and what Lutèce owes to others. */
 export default function ProfileScreen() {
   const theme = useTheme();
   const tabBarInsets = useTabBarInsets();
@@ -35,6 +36,7 @@ export default function ProfileScreen() {
       >
         <PlayerCard />
         <PlayerFigures />
+        <BadgeStrip />
 
         {shared && <Heading>Jeu</Heading>}
         {ranking.available && (

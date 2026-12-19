@@ -1,6 +1,6 @@
 import type { Groups } from '@/db/series';
 
-import { type Played, buildBadges, evaluate, walkedKm } from './badges';
+import { type BadgeState, type Played, buildBadges, evaluate, showcase, walkedKm } from './badges';
 
 const GROUPS: Groups = {
   series: [
@@ -119,5 +119,47 @@ describe('evaluate', () => {
     const walks = [north('a', 48.85), north('b', 48.86), north('c', 48.87), north('d', 48.85, '2026-10-20')];
     expect(walkedKm(walks)).toBeCloseTo(2.22, 1);
     expect(stateOf('bon-marcheur', walks).measure).toEqual({ reached: 2, goal: 10 });
+  });
+});
+
+describe('showcase', () => {
+  function state(slug: string, reached: number, goal: number, wonAt: string | null = null): BadgeState {
+    return {
+      badge: {
+        slug,
+        family: 'series',
+        name: slug,
+        condition: '',
+        icon: '',
+        measure: () => ({ reached, goal }),
+      },
+      measure: { reached, goal },
+      wonAt,
+      wonWith: wonAt === null ? null : 'pont-neuf',
+    };
+  }
+  const states = [
+    state('far', 1, 10),
+    state('first-won', 1, 1, '2026-10-01T10:00:00Z'),
+    state('close', 4, 5),
+    state('untouched', 0, 3),
+    state('last-won', 2, 2, '2026-11-01T10:00:00Z'),
+    state('also-close', 8, 10),
+  ];
+  const slugs = (shown: BadgeState[]) => shown.map((one) => one.badge.slug);
+
+  it('shows the badges won, the latest first, then the closest to win', () => {
+    expect(slugs(showcase(states, 10))).toEqual([
+      'last-won',
+      'first-won',
+      'close',
+      'also-close',
+      'far',
+      'untouched',
+    ]);
+  });
+
+  it('shows no more than asked', () => {
+    expect(slugs(showcase(states, 3))).toEqual(['last-won', 'first-won', 'close']);
   });
 });

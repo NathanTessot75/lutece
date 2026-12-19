@@ -19,7 +19,16 @@ function progressLine({ badge, measure }: BadgeState): string {
   return badge.unit ? `${count} ${badge.unit}` : count;
 }
 
-function Tile({ state, width, theme }: { state: BadgeState; width: number; theme: Theme }) {
+/** A badge: its icon, its name and where the player is; touched, its condition. */
+export function BadgeTile({
+  state,
+  width,
+  theme,
+}: {
+  state: BadgeState;
+  width: number;
+  theme: Theme;
+}) {
   const { badge, wonAt } = state;
   const won = wonAt !== null;
   const status = won ? 'Gagné' : progressLine(state);
@@ -70,7 +79,7 @@ export function BadgeBook() {
             <Text style={[styles.section, { color: theme.secondaryText }]}>{name}</Text>
             <View style={styles.grid}>
               {members.map((state) => (
-                <Tile key={state.badge.slug} state={state} width={tileWidth} theme={theme} />
+                <BadgeTile key={state.badge.slug} state={state} width={tileWidth} theme={theme} />
               ))}
             </View>
           </View>
