@@ -255,16 +255,20 @@ export function MonumentMap() {
           }
         }}
       >
-        {selection?.outlines.map((outline, index) => (
-          <Polygon
-            key={`${selection.monument.id}:${index}`}
-            coordinates={outline.coordinates}
-            holes={outline.holes}
-            strokeColor={theme.accent}
-            strokeWidth={2}
-            fillColor={`${theme.accent}${OUTLINE_FILL_OPACITY}`}
-          />
-        ))}
+        {selection?.outlines.map((outline, index) => {
+          // The ground of the place, in the colour of its pin.
+          const color = placeColor(selection.monument, captured.has(selection.monument.id), theme);
+          return (
+            <Polygon
+              key={`${selection.monument.id}:${index}`}
+              coordinates={outline.coordinates}
+              holes={outline.holes}
+              strokeColor={color}
+              strokeWidth={2}
+              fillColor={`${color}${OUTLINE_FILL_OPACITY}`}
+            />
+          );
+        })}
         {marks.map((mark) => {
           if (mark.kind === 'group') {
             const color = groupColor(mark.capturableIds, captured, theme);
