@@ -340,15 +340,25 @@ export function evaluate(badges: readonly Badge[], played: readonly Played[]): B
 }
 
 /**
+ * The badges not won yet that the player is closest to, by the share of
+ * their goal reached; at most `count`.
+ */
+export function withinReach(states: readonly BadgeState[], count: number): BadgeState[] {
+  const share = ({ measure }: BadgeState) => (measure.goal === 0 ? 0 : measure.reached / measure.goal);
+  // A stable sort keeps the order of the book between badges as close.
+  return states
+    .filter((state) => state.wonAt === null)
+    .sort((a, b) => share(b) - share(a))
+    .slice(0, count);
+}
+
+/**
  * The badges to show first: those won, the latest first, then those the
- * player is closest to, the share of their goal reached; at most `count`.
+ * player is closest to; at most `count`.
  */
 export function showcase(states: readonly BadgeState[], count: number): BadgeState[] {
-  const share = ({ measure }: BadgeState) => (measure.goal === 0 ? 0 : measure.reached / measure.goal);
   const won = states
     .filter((state) => state.wonAt !== null)
     .sort((a, b) => (b.wonAt ?? '').localeCompare(a.wonAt ?? ''));
-  // A stable sort keeps the order of the book between badges as close.
-  const next = states.filter((state) => state.wonAt === null).sort((a, b) => share(b) - share(a));
-  return [...won, ...next].slice(0, count);
+  return [...won, ...withinReach(states, count)].slice(0, count);
 }

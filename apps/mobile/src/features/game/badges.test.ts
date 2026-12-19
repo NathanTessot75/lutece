@@ -1,6 +1,14 @@
 import type { Groups } from '@/db/series';
 
-import { type BadgeState, type Played, buildBadges, evaluate, showcase, walkedKm } from './badges';
+import {
+  type BadgeState,
+  type Played,
+  buildBadges,
+  evaluate,
+  showcase,
+  walkedKm,
+  withinReach,
+} from './badges';
 
 const GROUPS: Groups = {
   series: [
@@ -161,5 +169,9 @@ describe('showcase', () => {
 
   it('shows no more than asked', () => {
     expect(slugs(showcase(states, 3))).toEqual(['last-won', 'first-won', 'close']);
+  });
+
+  it('keeps for the badges within reach those not won, the closest first', () => {
+    expect(slugs(withinReach(states, 3))).toEqual(['close', 'also-close', 'far']);
   });
 });

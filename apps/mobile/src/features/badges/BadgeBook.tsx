@@ -10,7 +10,8 @@ const COLUMNS = 3;
 const GAP = 10;
 const SIDE = 16;
 
-function progressLine({ badge, measure }: BadgeState): string {
+/** Where the player is with a badge not won: « 2/10 », « 3/7 jours », or « À gagner ». */
+export function progressLine({ badge, measure }: BadgeState): string {
   // A badge won or not at once has no count to show.
   if (measure.goal === 1) {
     return 'À gagner';
