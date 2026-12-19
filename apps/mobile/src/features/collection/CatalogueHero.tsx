@@ -1,15 +1,12 @@
 import { StyleSheet, View } from 'react-native';
 
-import type { MonumentSummary, RarityTier } from '@/db/monuments';
-import { formatPoints, tierLabel } from '@/features/game/rarity';
+import type { MonumentSummary } from '@/db/monuments';
+import { formatPoints } from '@/features/game/rarity';
 import { formatCount } from '@/lib/format';
 import type { Theme } from '@/lib/theme';
 import { Text, fonts } from '@/lib/typography';
 
-import { countByTier } from './catalogue';
 import { MARGIN } from './CatalogueCard';
-
-const TIERS: readonly RarityTier[] = ['commun', 'peu_commun', 'rare', 'légendaire'];
 
 type Props = {
   monuments: readonly MonumentSummary[];
@@ -18,11 +15,10 @@ type Props = {
   theme: Theme;
 };
 
-/** How much of these places is captured, in all and by rarity, and the points they brought. */
+/** How much of these places is captured, and the points they brought. */
 export function CatalogueHero({ monuments, captured, points, theme }: Props) {
   const total = monuments.length;
   const count = monuments.filter((monument) => captured.has(monument.id)).length;
-  const tiers = countByTier(monuments, captured);
   return (
     <View style={[styles.hero, { backgroundColor: theme.surface }]}>
       <View style={styles.heroLine}>
@@ -44,22 +40,6 @@ export function CatalogueHero({ monuments, captured, points, theme }: Props) {
             },
           ]}
         />
-      </View>
-      <View style={styles.tiers}>
-        {/* A series may hold no place of a tier. */}
-        {TIERS.filter((tier) => tiers[tier].total > 0).map((tier) => (
-          <View
-            key={tier}
-            style={styles.tier}
-            accessible
-            accessibilityLabel={`${tierLabel(tier)} : ${tiers[tier].captured} sur ${tiers[tier].total}`}
-          >
-            <View style={[styles.dot, { backgroundColor: theme.rarity[tier] }]} />
-            <Text style={[styles.tierCount, { color: theme.secondaryText }]}>
-              {tiers[tier].captured}/{tiers[tier].total}
-            </Text>
-          </View>
-        ))}
       </View>
     </View>
   );
@@ -100,25 +80,6 @@ const styles = StyleSheet.create({
   },
   fill: {
     height: '100%',
-    borderRadius: 4,
-  },
-  tiers: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  tier: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  tierCount: {
-    fontSize: 13,
-    fontWeight: '600',
-    fontVariant: ['tabular-nums'],
-  },
-  dot: {
-    width: 7,
-    height: 7,
     borderRadius: 4,
   },
 });

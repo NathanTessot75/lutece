@@ -1,6 +1,6 @@
 import type { MonumentSummary, RarityTier } from '@/db/monuments';
 
-import { chapters, countByTier, formatNumber, numberPlaces, rows } from './catalogue';
+import { chapters, formatNumber, numberPlaces, rows } from './catalogue';
 
 function place(
   id: string,
@@ -86,18 +86,6 @@ describe('chapters', () => {
     expect(found('  SULLY ')).toEqual(['sully']);
     expect(found('005')).toEqual(['vosges']);
     expect(found('tour')).toEqual([]);
-  });
-});
-
-describe('countByTier', () => {
-  it('counts the captured places of each rarity out of all', () => {
-    const counts = countByTier([...PLACES, place('x', 'Sans rareté', 2, null)], new Set(['chapelle']));
-    expect(counts).toEqual({
-      commun: { captured: 0, total: 2 },
-      peu_commun: { captured: 0, total: 1 },
-      rare: { captured: 0, total: 1 },
-      légendaire: { captured: 1, total: 1 },
-    });
   });
 });
 

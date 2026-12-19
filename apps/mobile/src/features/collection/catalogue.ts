@@ -1,4 +1,4 @@
-import type { MonumentSummary, RarityTier } from '@/db/monuments';
+import type { MonumentSummary } from '@/db/monuments';
 import { groupByArrondissement } from '@/features/monuments/sections';
 
 /** A place of the catalogue, with its number. */
@@ -76,29 +76,6 @@ export function chapters(
     }
   }
   return [...byArrondissement.values()].filter((chapter) => chapter.entries.length > 0);
-}
-
-/** For each tier of rarity, how many places are captured, out of how many. */
-export function countByTier(
-  monuments: readonly MonumentSummary[],
-  captured: Captured,
-): Record<RarityTier, { captured: number; total: number }> {
-  const counts: Record<RarityTier, { captured: number; total: number }> = {
-    commun: { captured: 0, total: 0 },
-    peu_commun: { captured: 0, total: 0 },
-    rare: { captured: 0, total: 0 },
-    légendaire: { captured: 0, total: 0 },
-  };
-  for (const monument of monuments) {
-    if (monument.rarityTier === null) {
-      continue;
-    }
-    counts[monument.rarityTier].total += 1;
-    if (captured.has(monument.id)) {
-      counts[monument.rarityTier].captured += 1;
-    }
-  }
-  return counts;
 }
 
 /** Cut a list into rows of a given length, the last one shorter. */

@@ -6,7 +6,7 @@ import type { MonumentDetails } from '@/db/monuments';
 import { photoUri } from '@/features/capture/photos';
 import { useCaptures } from '@/features/collection/CapturesProvider';
 import { advancesOf, formatProgress, isComplete } from '@/features/game/progress';
-import { formatPoints, pointsFor, tierLabel } from '@/features/game/rarity';
+import { tierLabel } from '@/features/game/rarity';
 import { capitalize, formatArrondissement, formatCentury } from '@/lib/format';
 import { type Theme, useTheme } from '@/lib/theme';
 
@@ -169,7 +169,7 @@ export function MonumentPage({ monument, capture }: Props) {
           {tier !== null && (
             <View style={[styles.status, styles.tier, { borderColor: theme.rarity[tier] }]}>
               <Text style={[styles.statusText, { color: theme.rarity[tier] }]}>
-                {tierLabel(tier)} · {formatPoints(capture?.points ?? pointsFor(tier))}
+                {tierLabel(tier)}
               </Text>
             </View>
           )}

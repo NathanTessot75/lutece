@@ -28,7 +28,11 @@ export type Theme = {
   onMap: string;
   /** What can only be looked at. */
   muted: string;
-  /** Each tier of rarity, readable as text on the surface and the background. */
+  /**
+   * Each tier of rarity, readable as text on the surface and the background:
+   * grey, blue, violet and gold, the scale that players know from other games
+   * (decision of 19 December 2026). None is the green of what is captured.
+   */
   rarity: Record<RarityTier, string>;
   /** What lies over the drawing of a place not yet captured, and how much it hides. */
   veil: { color: string; opacity: number };
@@ -64,10 +68,10 @@ const LIGHT: Theme = {
   onMap: POLISHED_STONE,
   muted: '#C9C0B2',
   rarity: {
-    commun: '#73695D',
-    peu_commun: VERDIGRIS,
-    rare: '#3A6283',
-    légendaire: '#85631A',
+    commun: '#6F675C',
+    peu_commun: '#2366B0',
+    rare: '#7244AE',
+    légendaire: '#946000',
   },
   veil: { color: '#FFFFFF', opacity: 0.65 },
 };
@@ -92,10 +96,10 @@ export const NIGHT: Theme = {
   onMap: '#EEE7DA',
   muted: '#4A5057',
   rarity: {
-    commun: '#BFB6A8',
-    peu_commun: '#9EC3B2',
-    rare: '#9EBDD8',
-    légendaire: '#E3C06C',
+    commun: '#B8AFA2',
+    peu_commun: '#7FB0E8',
+    rare: '#B996E8',
+    légendaire: '#F0C14B',
   },
   veil: { color: '#0B0C0E', opacity: 0.8 },
 };

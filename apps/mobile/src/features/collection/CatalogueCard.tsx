@@ -3,7 +3,6 @@ import { Image, Pressable, StyleSheet, View } from 'react-native';
 
 import type { Capture } from '@/db/captures';
 import { photoUri } from '@/features/capture/photos';
-import { tierLabel } from '@/features/game/rarity';
 import { drawingOf } from '@/features/monuments/drawings';
 import type { Theme } from '@/lib/theme';
 import { Text } from '@/lib/typography';
@@ -40,7 +39,6 @@ type CardProps = {
  */
 function Card({ entry, capture, size, theme, onOpen }: CardProps) {
   const { monument, number } = entry;
-  const tier = monument.rarityTier;
   const captured = capture !== undefined;
   const drawing = drawingOf(monument.id);
   const slot = size - 2 * INSET;
@@ -57,7 +55,6 @@ function Card({ entry, capture, size, theme, onOpen }: CardProps) {
         formatNumber(number),
         monument.title,
         captured ? 'capturé' : 'à capturer',
-        tier && tierLabel(tier),
       ]
         .filter(Boolean)
         .join(', ')}
@@ -113,10 +110,7 @@ function Card({ entry, capture, size, theme, onOpen }: CardProps) {
         )}
       </View>
       <View style={styles.label}>
-        <View style={styles.numberLine}>
-          <Text style={[styles.number, { color: theme.secondaryText }]}>{formatNumber(number)}</Text>
-          {tier !== null && <View style={[styles.dot, { backgroundColor: theme.rarity[tier] }]} />}
-        </View>
+        <Text style={[styles.number, { color: theme.secondaryText }]}>{formatNumber(number)}</Text>
         <Text
           style={[styles.name, { color: captured ? theme.text : theme.secondaryText }]}
           numberOfLines={2}
@@ -215,20 +209,10 @@ const styles = StyleSheet.create({
     paddingBottom: 9,
     gap: 2,
   },
-  numberLine: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
   number: {
     fontSize: 11,
     fontWeight: '600',
     fontVariant: ['tabular-nums'],
-  },
-  dot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
   },
   name: {
     fontSize: 13,
