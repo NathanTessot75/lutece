@@ -12,13 +12,17 @@ Two kinds of photos are never set aside: the image that Wikidata gives to the
 place, nearly always a good view (56 of the 57 that were looked at in phase 1),
 and the photos that `review/landmarks.csv` names, which were looked at.
 
+Photos of the same guests, panel or document look like one another and pass
+the threshold together: `review/reference_photos_set_aside.csv` names those
+that a reviewer set aside.
+
 Run with: uv run python -m lutece_pipeline.check_reference_photos
 """
 
 import argparse
 import csv
 import logging
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from itertools import pairwise
 from pathlib import Path
 from typing import Any
@@ -54,6 +58,7 @@ PLACE_FILES_PARQUET = fetch_reference_photos.PLACE_FILES_PARQUET
 REVIEW_CSV = landmark_places.REVIEW_CSV
 EMBEDDINGS_FOLDER = embed_references.EMBEDDINGS_FOLDER
 LABELS_CSV = REVIEW_DIR / "reference_photo_labels.csv"
+SET_ASIDE_CSV = REVIEW_DIR / "reference_photos_set_aside.csv"
 CHECKS_PARQUET = INTERIM_DIR / "reference_photo_checks.parquet"
 EVALUATION_CSV = INTERIM_DIR / "reference_photo_checks_evaluation.csv"
 
@@ -64,7 +69,8 @@ CHECKS_SCHEMA = pa.schema(
         # None when no other author photographed the place: nothing to compare.
         ("likeness", pa.float32()),
         ("kept", pa.bool_()),
-        # unlike_its_place, or why a photo was kept whatever its likeness.
+        # unlike_its_place, set_aside_by_review, or why a photo was kept
+        # whatever its likeness.
         ("why", pa.string()),
     ]
 )
@@ -105,11 +111,32 @@ def exempt_photos(
     return exempt
 
 
+def read_set_aside(path: Path) -> frozenset[Key]:
+    """Read the photos that a reviewer set aside, by place and file."""
+    if not path.exists():
+        return frozenset()
+    keys: set[Key] = set()
+    with path.open(newline="", encoding="utf-8") as file:
+        for line_number, row in enumerate(csv.DictReader(file), start=2):
+            key = (row["merimee_id"], row["title"])
+            if not row["title"].startswith("File:"):
+                raise ValueError(
+                    f"{path.name} line {line_number}: {row['title']!r} is not a file"
+                )
+            if key in keys:
+                raise ValueError(
+                    f"{path.name} line {line_number}: {row['title']} appears twice"
+                )
+            keys.add(key)
+    return frozenset(keys)
+
+
 def check(
     index: Sequence[Record],
     titles: Sequence[str],
     vectors: vision.Vectors,
     exempt: Mapping[Key, str],
+    set_aside: Collection[Key] = frozenset(),
 ) -> pd.DataFrame:
     """One line per place and reference photo: its likeness, and whether it is kept."""
     photos = evaluate_retrieval.gather(index, titles, vectors)
@@ -118,13 +145,17 @@ def check(
     for place, title, value in zip(photos.places, photos.titles, likeness, strict=True):
         unlike = value is not None and value < UNLIKE_BELOW
         why = exempt.get((place, title)) if unlike else None
+        kept = not unlike or why is not None
+        why = why or ("unlike_its_place" if unlike else None)
+        if (place, title) in set_aside:
+            kept, why = False, "set_aside_by_review"
         rows.append(
             {
                 "merimee_id": place,
                 "title": title,
                 "likeness": value,
-                "kept": not unlike or why is not None,
-                "why": why or ("unlike_its_place" if unlike else None),
+                "kept": kept,
+                "why": why,
             }
         )
     return from_rows(rows, CHECKS_SCHEMA)
@@ -187,6 +218,7 @@ def summarize(checks: pd.DataFrame) -> dict[str, int]:
         "photos": len(checks),
         "without_another_author": int(checks["likeness"].isna().sum()),
         "set_aside": int((~checks["kept"]).sum()),
+        "set_aside_by_review": int((checks["why"] == "set_aside_by_review").sum()),
         "spared_main_image": int((checks["why"] == "main_image").sum()),
         "spared_named_by_review": int((checks["why"] == "named_by_review").sum()),
         "places": len(places),
@@ -209,7 +241,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     files = to_records(pd.read_parquet(FILES_PARQUET))
     files += to_records(pd.read_parquet(PLACE_FILES_PARQUET))
     exempt = exempt_photos(files, landmark_places.read_review(REVIEW_CSV))
-    checks = check(index, titles, vectors, exempt)
+    set_aside = read_set_aside(SET_ASIDE_CSV)
+    checks = check(index, titles, vectors, exempt, set_aside)
+    missing = set_aside - set(zip(checks["merimee_id"], checks["title"], strict=True))
+    for place, title in sorted(missing):
+        logger.warning(
+            "Set aside by review but not a reference photo: %s %s", place, title
+        )
     write_parquet(checks, CHECKS_SCHEMA, CHECKS_PARQUET)
     logger.info("Wrote %d lines to %s", len(checks), CHECKS_PARQUET)
     for label, count in summarize(checks).items():

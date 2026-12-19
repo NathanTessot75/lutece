@@ -982,6 +982,78 @@ def test_monuments_take_the_category_and_the_image_of_their_item() -> None:
     ]
 
 
+def test_a_reviewer_gives_the_category_that_the_item_lacks_or_gets_wrong() -> None:
+    notices = [
+        {
+            "merimee_id": "PA1",
+            "name": "Lycée",
+            "protection": "classé",
+            "denominations": ["lycée"],
+        },
+        {
+            "merimee_id": "PA2",
+            "name": "Institut",
+            "protection": "inscrit",
+            "denominations": None,
+        },
+    ]
+    entities = [
+        {"merimee_id": "PA1", "wikidata_qid": "Q1"},
+        {"merimee_id": "PA2", "wikidata_qid": "Q2"},
+    ]
+    items = [
+        {
+            "qid": "Q1",
+            "label_fr": "abbaye",
+            "commons_category": "Abbaye",
+            "image_file": "Lycée.jpg",
+        },
+        {"qid": "Q2", "label_fr": None, "commons_category": None, "image_file": None},
+    ]
+    overrides = {"PA1": "Lycée Henri-IV", "PA2": "Institut (Paris)"}
+    assert commons.read_monuments(notices, entities, items, overrides) == [
+        commons.Monument(
+            "PA1",
+            "Lycée Henri-IV",
+            "Lycée.jpg",
+            ("Lycée", "lycée", "abbaye", "Lycée Henri-IV"),
+        ),
+        commons.Monument(
+            "PA2", "Institut (Paris)", None, ("Institut", "Institut (Paris)")
+        ),
+    ]
+
+
+def test_categories_given_by_a_reviewer_are_read(tmp_path: Path) -> None:
+    path = tmp_path / "commons_overrides.csv"
+    path.write_text(
+        "merimee_id,name,category,note\n"
+        "PA1,Lycée,Category:Lycée Henri-IV,\n"
+        "PA2,Institut,Institut (Paris),Sans catégorie\n"
+    )
+    assert commons.read_overrides(path) == {
+        "PA1": "Lycée Henri-IV",
+        "PA2": "Institut (Paris)",
+    }
+    assert commons.read_overrides(tmp_path / "none.csv") == {}
+
+
+@pytest.mark.parametrize(
+    ("rows", "message"),
+    [
+        ("PA1,Lycée,Lycée,\nPA1,Lycée,Autre,\n", "appears twice"),
+        ("PA1,Lycée, ,\n", "no category"),
+    ],
+)
+def test_wrong_categories_given_by_a_reviewer_are_refused(
+    tmp_path: Path, rows: str, message: str
+) -> None:
+    path = tmp_path / "commons_overrides.csv"
+    path.write_text("merimee_id,name,category,note\n" + rows)
+    with pytest.raises(ValueError, match=message):
+        commons.read_overrides(path)
+
+
 class FakeCommons:
     """A stand-in for the Commons API, answering from prepared categories and files."""
 
@@ -1446,6 +1518,7 @@ def run_main(
         "WIKIDATA_ITEMS_PARQUET": folder / "wikidata_items.parquet",
         "RAW_FOLDER": out / "raw",
         "LABELS_CSV": labels_csv,
+        "OVERRIDES_CSV": out / "commons_overrides.csv",
         "FILES_PARQUET": out / "commons_files.parquet",
         "CATEGORIES_PARQUET": out / "commons_categories.parquet",
         "EVALUATION_CSV": out / "commons_evaluation.csv",

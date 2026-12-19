@@ -1,6 +1,7 @@
 """Step 7 - list the photos that Wikimedia Commons holds for each monument.
 
-Wikidata gives most monuments a Commons category and a main image. The step
+Wikidata gives most monuments a Commons category and a main image; a reviewer
+names the category of the few for which it gives none or the wrong one. The step
 lists the files of each category, reads their size, author, licence and date,
 and keeps those that can serve as a reference photo: a recent photograph of the
 outside, large enough, under a free licence. Up to 15 of them are selected for
@@ -199,6 +200,7 @@ ENTITIES_PARQUET = resolve_entities.ENTITIES_PARQUET
 WIKIDATA_ITEMS_PARQUET = ingest_wikidata.ITEMS_PARQUET
 RAW_FOLDER = RAW_DIR / "commons"
 LABELS_CSV = REVIEW_DIR / "commons_labels.csv"
+OVERRIDES_CSV = REVIEW_DIR / "commons_overrides.csv"
 FILES_PARQUET = INTERIM_DIR / "commons_files.parquet"
 CATEGORIES_PARQUET = INTERIM_DIR / "commons_categories.parquet"
 EVALUATION_CSV = INTERIM_DIR / "commons_evaluation.csv"
@@ -897,10 +899,36 @@ def monument_rows(monument: Monument, answers: Answers) -> list[dict[str, Any]]:
     return rows
 
 
+def read_overrides(path: Path) -> dict[str, str]:
+    """Read the Commons categories that a reviewer gave to a few monuments.
+
+    Their Wikidata item names no category, as for the buildings that an item
+    of their own describes apart from the institution, or one that shows
+    something else, as the old abbey for the lycée Henri-IV.
+    """
+    if not path.exists():
+        return {}
+    overrides: dict[str, str] = {}
+    with path.open(newline="", encoding="utf-8") as file:
+        for line_number, row in enumerate(csv.DictReader(file), start=2):
+            where = f"{path.name} line {line_number}"
+            if row["merimee_id"] in overrides:
+                raise ValueError(f"{where}: {row['merimee_id']} appears twice")
+            category = row["category"].strip().removeprefix("Category:")
+            if not category:
+                raise ValueError(f"{where}: no category for {row['merimee_id']}")
+            overrides[row["merimee_id"]] = category
+    return overrides
+
+
 def read_monuments(
-    notices: Sequence[Record], entities: Sequence[Record], items: Sequence[Record]
+    notices: Sequence[Record],
+    entities: Sequence[Record],
+    items: Sequence[Record],
+    overrides: Mapping[str, str] | None = None,
 ) -> list[Monument]:
-    """Pair each protected notice with the Commons category and image of its item."""
+    """Pair each protected notice with the Commons category and image of its
+    item, or with the category that a reviewer gave it."""
     item_of = {entity["merimee_id"]: entity["wikidata_qid"] for entity in entities}
     items_by_id = {item["qid"]: item for item in items}
     monuments = []
@@ -908,17 +936,20 @@ def read_monuments(
         if notice["protection"] is None:
             continue  # cancelled protections and cross-references are not monuments
         item = items_by_id.get(item_of.get(notice["merimee_id"]), {})
+        category = (overrides or {}).get(notice["merimee_id"]) or item.get(
+            "commons_category"
+        )
         denominations = notice["denominations"]
         names = [
             notice["name"],
             *(denominations if denominations is not None else ()),
             item.get("label_fr"),
-            item.get("commons_category"),
+            category,
         ]
         monuments.append(
             Monument(
                 merimee_id=notice["merimee_id"],
-                category=item.get("commons_category"),
+                category=category,
                 main_image=item.get("image_file"),
                 names=tuple(name for name in names if name),
                 exempt=frozenset(
@@ -1102,6 +1133,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         to_records(pd.read_parquet(MERIMEE_PARQUET)),
         to_records(pd.read_parquet(ENTITIES_PARQUET)),
         to_records(pd.read_parquet(WIKIDATA_ITEMS_PARQUET)),
+        read_overrides(OVERRIDES_CSV),
     )
     if args.refresh:
         for path in RAW_FOLDER.glob("*.jsonl"):

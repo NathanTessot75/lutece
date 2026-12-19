@@ -84,12 +84,50 @@ def test_photos_unlike_their_place_are_set_aside_unless_spared() -> None:
         "photos": 6,
         "without_another_author": 2,
         "set_aside": 1,
+        "set_aside_by_review": 0,
         "spared_main_image": 1,
         "spared_named_by_review": 0,
         "places": 2,
         "places_left_without_photo": 0,
         "places_left_with_1_or_2": 1,
     }
+
+
+def test_a_reviewer_sets_aside_photos_that_look_alike_but_not_like_the_place() -> None:
+    # The two views of the chapel are a panel photographed twice.
+    set_aside = {("chapel", "File:Chapel 1.jpg"), ("church", "File:Porch.jpg")}
+    spared = {("church", "File:Porch.jpg"): "main_image"}
+    checks = check.check(INDEX, TITLES, VECTORS, spared, set_aside)
+    rows = checks.set_index("title")
+    assert list(rows["kept"]) == [True, False, False, False, False, True]
+    # The review wins over the image of Wikidata.
+    assert rows.loc["File:Porch.jpg", "why"] == "set_aside_by_review"
+    assert rows.loc["File:Chapel 1.jpg", "why"] == "set_aside_by_review"
+    assert check.summarize(checks)["set_aside_by_review"] == 2
+
+
+def test_photos_set_aside_by_a_reviewer_are_read(tmp_path: Path) -> None:
+    path = tmp_path / "set_aside.csv"
+    path.write_text(
+        "merimee_id,name,title,note\n"
+        "PA1,Institut,File:Visite.jpg,Des invités\n"
+        "PA1,Institut,File:Panneau.jpg,\n"
+    )
+    assert check.read_set_aside(path) == {
+        ("PA1", "File:Visite.jpg"),
+        ("PA1", "File:Panneau.jpg"),
+    }
+    assert check.read_set_aside(tmp_path / "none.csv") == frozenset()
+    path.write_text("merimee_id,name,title,note\nPA1,Institut,Visite.jpg,\n")
+    with pytest.raises(ValueError, match="not a file"):
+        check.read_set_aside(path)
+    path.write_text(
+        "merimee_id,name,title,note\n"
+        "PA1,Institut,File:Visite.jpg,\n"
+        "PA1,Institut,File:Visite.jpg,\n"
+    )
+    with pytest.raises(ValueError, match="appears twice"):
+        check.read_set_aside(path)
 
 
 def test_spared_photos_are_the_image_of_wikidata_and_those_the_review_names() -> None:
@@ -174,6 +212,7 @@ def test_check_is_written_with_its_evaluation(
         "REVIEW_CSV": tmp_path / "landmarks.csv",
         "EMBEDDINGS_FOLDER": folder,
         "LABELS_CSV": tmp_path / "labels.csv",
+        "SET_ASIDE_CSV": tmp_path / "set_aside.csv",
         "CHECKS_PARQUET": tmp_path / "checks.parquet",
         "EVALUATION_CSV": tmp_path / "evaluation.csv",
     }

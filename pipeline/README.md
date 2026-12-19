@@ -25,7 +25,7 @@ uv run ruff format .    # formatage
 | 5a. `nearby_buildings` | `uv run python -m lutece_pipeline.nearby_buildings` | les sorties des étapes 1 à 4, API Overpass | `data/interim/nearby_buildings.parquet`, `data/interim/nearby_buildings_evaluation.csv` |
 | 5b. `geometry` | `uv run python -m lutece_pipeline.geometry` | les sorties des étapes 1 à 5a, `review/geometry_overrides.csv` | `data/interim/geometries.parquet`, `data/interim/geometries_to_review.csv` |
 | 6. `visibility` | `uv run python -m lutece_pipeline.visibility` | `merimee.parquet`, `review/visibility_overrides.csv`, `review/visibility_labels.csv` | `data/interim/visibility.parquet`, `data/interim/visibility_to_review.csv`, `data/interim/visibility_evaluation.csv` |
-| 7. `ingest_commons` | `uv run python -m lutece_pipeline.ingest_commons` | `merimee.parquet`, `entities.parquet`, `wikidata_items.parquet`, API Commons, `review/commons_labels.csv` | `data/interim/commons_files.parquet`, `data/interim/commons_categories.parquet`, `data/interim/commons_evaluation.csv` |
+| 7. `ingest_commons` | `uv run python -m lutece_pipeline.ingest_commons` | `merimee.parquet`, `entities.parquet`, `wikidata_items.parquet`, API Commons, `review/commons_labels.csv`, `review/commons_overrides.csv` | `data/interim/commons_files.parquet`, `data/interim/commons_categories.parquet`, `data/interim/commons_evaluation.csv` |
 | — `selection` | `uv run python -m lutece_pipeline.selection` | `merimee.parquet`, `entities.parquet`, `wikidata_items.parquet`, `visibility.parquet`, Wikidata, statistiques de Wikipédia, `review/selection_overrides.csv` | `data/interim/selection.parquet`, `data/interim/selection_ranking.csv` |
 | — `landmarks` | `uv run python -m lutece_pipeline.landmarks` | `selection.parquet`, `geometries.parquet`, Wikidata, statistiques de Wikipédia | `data/interim/landmark_candidates.parquet`, `data/interim/landmark_candidates.csv` |
 | — `landmark_places` | `uv run python -m lutece_pipeline.landmark_places` | `review/landmarks.csv`, les réponses de `landmarks`, OpenStreetMap, Commons | `data/interim/landmarks.parquet`, `data/interim/landmark_files.parquet` |
@@ -39,7 +39,7 @@ uv run ruff format .    # formatage
 | — `fetch_reference_photos` | `uv run python -m lutece_pipeline.fetch_reference_photos` | `commons_files.parquet`, `landmark_files.parquet`, `selection.parquet`, Wikimedia Commons | `data/raw/commons/photos/`, `data/interim/reference_photos.parquet` |
 | — `export_model` | `uv run python -m lutece_pipeline.export_model` | les poids de DINOv2 ViT-S/14 (Hugging Face) | `data/processed/models/` : trois fichiers ONNX et `models.json` |
 | — `embed_references` | `uv run python -m lutece_pipeline.embed_references` | `reference_photos.parquet`, les photos, un modèle exporté | `data/interim/embeddings/<modèle>-<cadrage>.parquet` |
-| — `check_reference_photos` | `uv run python -m lutece_pipeline.check_reference_photos` | `reference_photos.parquet`, les vecteurs `float32-crop`, `commons_files.parquet`, `landmark_files.parquet`, `review/landmarks.csv`, `review/reference_photo_labels.csv` | `data/interim/reference_photo_checks.parquet`, `data/interim/reference_photo_checks_evaluation.csv` |
+| — `check_reference_photos` | `uv run python -m lutece_pipeline.check_reference_photos` | `reference_photos.parquet`, les vecteurs `float32-crop`, `commons_files.parquet`, `landmark_files.parquet`, `review/landmarks.csv`, `review/reference_photo_labels.csv`, `review/reference_photos_set_aside.csv` | `data/interim/reference_photo_checks.parquet`, `data/interim/reference_photo_checks_evaluation.csv` |
 | — `evaluate_retrieval` | `uv run python -m lutece_pipeline.evaluate_retrieval` | `reference_photos.parquet`, les vecteurs, `geometries.parquet`, `landmarks.parquet`, `reference_photo_checks.parquet` | `data/processed/retrieval_evaluation.json` |
 | — `pull_field_samples` | `uv run python -m lutece_pipeline.pull_field_samples` | la base du joueur et les photos du mode collecte, sur l'iPhone | `eval/testset/samples.csv`, `eval/testset/candidates.csv`, `eval/testset/photos/`, `data/interim/field_vectors.parquet` |
 
@@ -665,6 +665,15 @@ aucune image : elle ne lit que des descriptions.
   Chaque fichier a sa propre licence, conservée avec le nom de l'auteur.
 - **Point de départ** : la catégorie Commons (P373) et l'image principale (P18)
   de l'élément Wikidata principal de chaque monument protégé.
+- **Catégories données à la main** : `review/commons_overrides.csv`
+  (`merimee_id`, `name`, `category`, `note`) remplace la catégorie de
+  l'élément quand il n'en a pas ou qu'elle montre autre chose. Certaines
+  notices ont un élément Wikidata à elles, celui du bâtiment, sans catégorie :
+  l'Institut catholique, l'Institut Pasteur, le lycée Louis-le-Grand. Le lycée
+  Henri-IV a l'élément de l'ancienne abbaye Sainte-Geneviève, dont la
+  catégorie ne garde que des gravures. Ces 4 lieux n'avaient aucune photo de
+  référence avant le 19 décembre 2026 : l'app ne pouvait les capturer qu'à
+  30 m, après confirmation.
 - **Fichiers lus**, dans cet ordre de préférence quand un fichier se trouve à
   plusieurs endroits :
 
@@ -1727,6 +1736,16 @@ Deux sortes de photos ne sont jamais écartées :
 
 Une photo dont personne d'autre n'a photographié le lieu n'a pas de
 ressemblance : elle est gardée (16 photos).
+
+À l'inverse, des photos d'un même sujet hors du bâtiment se ressemblent entre
+elles et passent le seuil ensemble : les invités des visites officielles de
+l'Institut Pasteur, deux photos du même panneau « Histoire de Paris » devant le
+lycée Henri-IV, ses diplômes et bulletins scolaires. Une relecture les écarte
+dans `review/reference_photos_set_aside.csv` (`merimee_id`, `name`, `title`,
+`note`), même quand c'est l'image de Wikidata (`why` = `set_aside_by_review`).
+Le 19 décembre 2026, en donnant enfin des photos à l'Institut catholique, à
+l'Institut Pasteur et aux lycées Henri-IV et Louis-le-Grand, la relecture en a
+écarté 12 : sur 60 photos sélectionnées pour ces 4 lieux, 37 restent.
 
 #### Ce que l'étape écarte
 
