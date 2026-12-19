@@ -488,3 +488,105 @@ def test_places_are_built_offline(
     files = pd.read_parquet(tmp_path / "landmark_files.parquet")
     assert list(files.columns) == commons.FILES_SCHEMA.names
     assert len(files) == 0
+
+
+def test_places_kept_by_hand_are_those_the_landmarks_step_did_not_list() -> None:
+    moncey = Decision("Q23637013", "Monument au maréchal Moncey", "monument", "", 100)
+    listed = [{"item": ENTITY + "Q323767"}, {"item": ENTITY + "Q42"}]
+
+    assert landmark_places.kept_by_hand([moncey, TOWER, CAFE], listed) == [
+        "Q1025686",
+        "Q23637013",
+    ]
+
+
+def test_places_kept_by_hand_are_fetched_with_their_readings(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    row = {
+        "item": ENTITY + "Q23637013",
+        "label": "Monument au maréchal Moncey",
+        "articleTitle": "Monument au maréchal Moncey",
+        "coords": "Point(2.3274 48.8835)",
+    }
+    asked: list[object] = []
+
+    def fetch_items(client: httpx.Client, qids: list[str]) -> list[dict[str, str]]:
+        asked.append(qids)
+        return [row]
+
+    def fetch_views(client: httpx.Client, titles: list[str]) -> dict[str, int]:
+        asked.append(titles)
+        return {"Monument au maréchal Moncey": 2_480}
+
+    monkeypatch.setattr(ingest_wikidata, "fetch_items", fetch_items)
+    monkeypatch.setattr(landmark_places.selection, "fetch_views", fetch_views)
+    for module in (ingest_wikidata, web):
+        monkeypatch.setattr(module, "make_client", lambda: httpx.Client())
+
+    assert landmark_places.fetch_by_hand([]) == {"items": [], "views": {}}
+    assert asked == []
+    assert landmark_places.fetch_by_hand(["Q23637013"]) == {
+        "items": [row],
+        "views": {"Monument au maréchal Moncey": 2_480},
+    }
+    assert asked == [["Q23637013"], ["Monument au maréchal Moncey"]]
+
+
+def test_places_kept_by_hand_are_built_offline_from_their_snapshot(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "landmarks.csv").write_text(
+        HEADER
+        + "Q323767,Tour Montparnasse,Tour Montparnasse,gratte-ciel,Tours,keep,1500,,,\n"
+        + "Q23637013,Moncey,Monument au maréchal Moncey,monument,,keep,100,,,\n"
+    )
+    tower = {
+        "item": ENTITY + "Q323767",
+        "label": "tour Montparnasse",
+        "articleTitle": "Tour Montparnasse",
+        "coords": "Point(2.3220 48.8421)",
+    }
+    moncey = {
+        "item": ENTITY + "Q23637013",
+        "label": "Monument au maréchal Moncey",
+        "articleTitle": "Monument au maréchal Moncey",
+        "coords": "Point(2.3274 48.8835)",
+    }
+    snapshots = {
+        "items.json": {"items": [tower], "gone": []},
+        "views.json": {"views": {"Tour Montparnasse": 138_336}},
+        "by_hand.json": {
+            "places": {
+                "items": [moncey],
+                "views": {"Monument au maréchal Moncey": 2_480},
+            }
+        },
+        "outlines.json": {"elements": [district(17, 2.31, 2.34)]},
+    }
+    for name, content in snapshots.items():
+        (tmp_path / name).write_text(json.dumps(content))
+    paths = {
+        "REVIEW_CSV": tmp_path / "landmarks.csv",
+        "ITEMS_SNAPSHOT": tmp_path / "items.json",
+        "VIEWS_SNAPSHOT": tmp_path / "views.json",
+        "BY_HAND_SNAPSHOT": tmp_path / "by_hand.json",
+        "OUTLINES_SNAPSHOT": tmp_path / "outlines.json",
+        "COMMONS_FOLDER": tmp_path / "commons",
+        "PLACES_PARQUET": tmp_path / "landmarks.parquet",
+        "FILES_PARQUET": tmp_path / "landmark_files.parquet",
+    }
+    for name, path in paths.items():
+        monkeypatch.setattr(landmark_places, name, path)
+
+    def no_network(*args: object, **kwargs: object) -> None:
+        raise AssertionError("the offline run must not open a connection")
+
+    for module in (ingest_osm, ingest_wikidata, commons, web):
+        monkeypatch.setattr(module, "make_client", no_network)
+    assert landmark_places.main(["--offline"]) == 0
+
+    places = gpd.read_parquet(tmp_path / "landmarks.parquet").set_index("qid")
+    assert list(places.index) == ["Q323767", "Q23637013"]
+    assert places.loc["Q23637013", "views"] == 2_480
+    assert places.loc["Q23637013", "arrondissement"] == 17

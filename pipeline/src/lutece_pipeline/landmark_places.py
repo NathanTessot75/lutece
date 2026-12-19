@@ -38,6 +38,7 @@ from lutece_pipeline import (
     ingest_wikidata,
     landmarks,
     selection,
+    web,
 )
 from lutece_pipeline.geo import LAMBERT_93, WGS84
 from lutece_pipeline.paths import INTERIM_DIR, RAW_DIR, REVIEW_DIR
@@ -52,6 +53,9 @@ REVIEW_CSV = REVIEW_DIR / "landmarks.csv"
 ITEMS_SNAPSHOT = landmarks.ITEMS_SNAPSHOT
 VIEWS_SNAPSHOT = landmarks.VIEWS_SNAPSHOT
 OUTLINES_SNAPSHOT = RAW_DIR / "osm" / "landmarks.json"
+# The places that the review keeps though the landmarks step does not list them
+# (their article exists in too few languages), with the readings of the article.
+BY_HAND_SNAPSHOT = RAW_DIR / "wikidata" / "landmarks_by_hand.json"
 COMMONS_FOLDER = ingest_commons.RAW_FOLDER
 PLACES_PARQUET = INTERIM_DIR / "landmarks.parquet"
 FILES_PARQUET = INTERIM_DIR / "landmark_files.parquet"
@@ -344,6 +348,35 @@ def build_places(
     return places.sort_values("qid", key=lambda qids: qids.str[1:].astype(int))
 
 
+def kept_by_hand(
+    decisions: Sequence[Decision], item_rows: Iterable[Record]
+) -> list[str]:
+    """The places that the review keeps and that the landmarks step did not list."""
+    listed = {ingest_wikidata.qid_from_uri(row["item"]) for row in item_rows}
+    return sorted(
+        {decision.qid for decision in decisions} - listed,
+        key=lambda qid: int(qid[1:]),
+    )
+
+
+def fetch_by_hand(qids: Sequence[str]) -> dict[str, Any]:
+    """Ask Wikidata for these items, and Wikipedia for the readings of their article."""
+    if not qids:
+        return {"items": [], "views": {}}
+    with ingest_wikidata.make_client() as client:
+        rows = ingest_wikidata.fetch_items(client, qids)
+    titles = sorted(
+        {
+            str(item["frwiki_title"])
+            for item in map(ingest_wikidata.build_item, rows)
+            if item["frwiki_title"] is not None
+        }
+    )
+    with web.make_client() as client:
+        views = selection.fetch_views(client, titles)
+    return {"items": rows, "views": views}
+
+
 def commons_subjects(
     decisions: Sequence[Decision], items: Sequence[Record]
 ) -> list[ingest_commons.Monument]:
@@ -478,12 +511,22 @@ def main(argv: Sequence[str] | None = None) -> int:
     decisions = read_review(REVIEW_CSV)
     qids = {decision.qid for decision in decisions}
     item_rows = json.loads(ITEMS_SNAPSHOT.read_text())["items"]
+    views = json.loads(VIEWS_SNAPSHOT.read_text())["views"]
+    if args.offline:
+        by_hand = (
+            json.loads(BY_HAND_SNAPSHOT.read_text())["places"]
+            if BY_HAND_SNAPSHOT.exists()
+            else {"items": [], "views": {}}
+        )
+    else:
+        by_hand = fetch_by_hand(kept_by_hand(decisions, item_rows))
+        selection.save_snapshot(BY_HAND_SNAPSHOT, "places", by_hand)
     items = [
         item
-        for item in map(ingest_wikidata.build_item, item_rows)
+        for item in map(ingest_wikidata.build_item, [*item_rows, *by_hand["items"]])
         if item["qid"] in qids
     ]
-    views = json.loads(VIEWS_SNAPSHOT.read_text())["views"]
+    views = {**views, **by_hand["views"]}
     if args.offline:
         elements = json.loads(OUTLINES_SNAPSHOT.read_text())["elements"]
     else:
