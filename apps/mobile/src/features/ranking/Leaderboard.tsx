@@ -9,7 +9,13 @@ import { type Theme, useTheme } from '@/lib/theme';
 import { Text, fonts } from '@/lib/typography';
 
 import { useRanking } from './RankingProvider';
-import { type Period, PseudonymRefused, type Standing, fetchLeaderboard } from './send';
+import {
+  type Period,
+  PseudonymRefused,
+  type Standing,
+  fetchLeaderboard,
+  pseudonymProblem,
+} from './send';
 import { formatWeekLeft, untilNextWeek } from './week';
 
 const ARRONDISSEMENTS = Array.from({ length: 20 }, (_, index) => index + 1);
@@ -68,8 +74,9 @@ function Join({ theme }: { theme: Theme }) {
 
   const submit = () => {
     const username = name.trim();
-    if (username.length < 3 || username.length > 20) {
-      setProblem('Un pseudonyme a de 3 à 20 caractères.');
+    const refused = pseudonymProblem(username);
+    if (refused !== null) {
+      setProblem(refused);
       return;
     }
     setJoining(true);

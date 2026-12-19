@@ -27,6 +27,13 @@ export type Standing = {
 };
 
 /** Join the leaderboards under a pseudonym, or change it. */
+/** Why the server would refuse a pseudonym, before asking it; none if it may take it. */
+export function pseudonymProblem(username: string): string | null {
+  return username.length < 3 || username.length > 20
+    ? 'Un pseudonyme a de 3 à 20 caractères.'
+    : null;
+}
+
 export async function joinLeaderboards(client: SupabaseClient, username: string): Promise<void> {
   const id = await signedInPlayer(client);
   const { error } = await client.from('profiles').upsert({ id, username });

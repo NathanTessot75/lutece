@@ -1,14 +1,58 @@
 import { useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { useCaptures } from '@/features/collection/CapturesProvider';
 import { totalPoints } from '@/features/game/rarity';
 import { titleFor } from '@/features/game/titles';
 import { useRanking } from '@/features/ranking/RankingProvider';
+import { PseudonymRefused, pseudonymProblem } from '@/features/ranking/send';
 import { formatCount } from '@/lib/format';
 import { useTheme } from '@/lib/theme';
 import { Text, fonts } from '@/lib/typography';
+
+type Rename = (username: string) => Promise<void>;
+
+/** Ask for a new pseudonym, the current one written in; asked again after a refusal. */
+function askPseudonym(current: string, rename: Rename) {
+  Alert.prompt(
+    'Changer de pseudonyme',
+    'Il apparaît dans les classements.',
+    [
+      { text: 'Annuler', style: 'cancel' },
+      {
+        text: 'Enregistrer',
+        onPress: (typed?: string) => {
+          const username = (typed ?? '').trim();
+          if (username === current) {
+            return;
+          }
+          const refused = pseudonymProblem(username);
+          if (refused !== null) {
+            Alert.alert('Pseudonyme refusé', refused, [
+              { text: 'OK', onPress: () => askPseudonym(username, rename) },
+            ]);
+            return;
+          }
+          rename(username).catch((error: unknown) => {
+            if (error instanceof PseudonymRefused) {
+              Alert.alert('Pseudonyme refusé', error.message, [
+                { text: 'OK', onPress: () => askPseudonym(username, rename) },
+              ]);
+            } else {
+              Alert.alert(
+                'Pseudonyme inchangé',
+                'Impossible de le changer pour l’instant (pas de réseau ?).',
+              );
+            }
+          });
+        },
+      },
+    ],
+    'plain-text',
+    current,
+  );
+}
 
 /** Who the player is: their pseudonym, their title and the way to the next one. */
 export function PlayerCard() {
@@ -64,17 +108,26 @@ export function PlayerCard() {
         </View>
       </View>
 
-      {ranking.available && ranking.username === null && (
+      {ranking.available && (
         <Pressable
           style={({ pressed }) => [
             styles.choose,
             { borderTopColor: theme.separator },
             pressed && styles.pressed,
           ]}
-          onPress={() => router.push('/leaderboard')}
+          onPress={() => {
+            const { username, rename } = ranking;
+            if (username === null) {
+              router.push('/leaderboard');
+            } else {
+              askPseudonym(username, rename);
+            }
+          }}
           accessibilityRole="button"
         >
-          <Text style={[styles.chooseLabel, { color: theme.accent }]}>Choisir un pseudonyme</Text>
+          <Text style={[styles.chooseLabel, { color: theme.accent }]}>
+            {ranking.username === null ? 'Choisir un pseudonyme' : 'Changer de pseudonyme'}
+          </Text>
           <SymbolView
             name="chevron.right"
             size={13}

@@ -24,6 +24,8 @@ type Ranking = {
   /** The pseudonym of a player who agreed to the current text; none otherwise. */
   username: string | null;
   join: (username: string) => Promise<void>;
+  /** Change the pseudonym of a player already in. */
+  rename: (username: string) => Promise<void>;
   leave: () => Promise<void>;
   counts: RankCounts;
   sending: boolean;
@@ -118,6 +120,15 @@ export function RankingProvider({ children }: { children: ReactNode }) {
     taking.current = true;
     setUsername(name);
   };
+  // The upsert that joins renames a player already in.
+  const rename = async (name: string) => {
+    if (supabase === null) {
+      return;
+    }
+    await joinLeaderboards(supabase, name);
+    await setSetting(db, USERNAME, name);
+    setUsername(name);
+  };
   const leave = async () => {
     taking.current = false;
     // What is on its way arrives first, then goes with the rest.
@@ -136,6 +147,7 @@ export function RankingProvider({ children }: { children: ReactNode }) {
         available: supabase !== null,
         username,
         join,
+        rename,
         leave,
         counts,
         sending,
