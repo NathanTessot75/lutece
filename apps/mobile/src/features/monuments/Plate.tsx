@@ -11,14 +11,20 @@ import {
 
 import { useTheme } from '@/lib/theme';
 
-// The plate is four units wide for three high.
+// The plate is four units wide for three high, and a little more for the wave.
 const HEIGHT_PER_WIDTH = 0.75;
 const DOT_SIZE = 7;
+// The plate ends in one long wave rather than a straight line: a strip of the
+// page's background, clear above its curve, laid over the bottom of the plate.
+const WAVE: number = require('../../../assets/ornaments/wave.png');
+const WAVE_HEIGHT = 24;
+// What the plate gains for the wave to cut into rather than the drawing.
+const WAVE_ROOM = 16;
 // The drawing, cut out of its paper, fills the plate within these margins;
-// the top one clears the button that closes the page.
+// the top one clears the button that closes the page, the bottom one the wave.
 const DRAWING_SIDES = 20;
 const DRAWING_TOP = 36;
-const DRAWING_BOTTOM = 12;
+const DRAWING_BOTTOM = 12 + WAVE_ROOM;
 
 type Slide = { kind: 'drawing' } | { kind: 'own'; uri: string };
 
@@ -40,7 +46,7 @@ export function Plate({
 }) {
   const theme = useTheme();
   const { width } = useWindowDimensions();
-  const height = width * HEIGHT_PER_WIDTH;
+  const height = width * HEIGHT_PER_WIDTH + WAVE_ROOM;
   const [shown, setShown] = useState(0);
   const slides: Slide[] = [
     { kind: 'drawing' },
@@ -101,6 +107,13 @@ export function Plate({
           setShown(Math.round(nativeEvent.contentOffset.x / width))
         }
       />
+      <Image
+        source={WAVE}
+        style={[styles.wave, { top: height - WAVE_HEIGHT, width }]}
+        tintColor={theme.background}
+        resizeMode="stretch"
+        accessibilityIgnoresInvertColors
+      />
       {slides.length > 1 && (
         <View style={styles.dots} accessible accessibilityLabel={`Image ${shown + 1} sur ${slides.length}`}>
           {slides.map((slide, index) => (
@@ -138,6 +151,12 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: '100%',
     height: '100%',
+  },
+  wave: {
+    position: 'absolute',
+    left: 0,
+    height: WAVE_HEIGHT,
+    pointerEvents: 'none',
   },
   dots: {
     flexDirection: 'row',
