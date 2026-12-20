@@ -35,6 +35,7 @@ Référence complète : `SPEC.md` (fait foi en cas de contradiction).
 | `pipeline` | `uv run python -m lutece_pipeline.drawing_photos` | choisir dans le navigateur la photo d'après laquelle dessiner chaque lieu (`review/drawing_photos.csv`) ; avec `--export` : les rassembler dans `data/raw/drawings/a-dessiner/` |
 | `pipeline` | `uv run python -m lutece_pipeline.drawing_session` | enchaîner les dessins dans Gemini : la photo suivante dans le Finder, le prompt dans le presse-papiers, chaque dessin téléchargé rangé dans `data/raw/drawings/dessins/` sous son numéro |
 | `pipeline` | `uv run python -m lutece_pipeline.drawings` | détourer les dessins listés dans `review/drawings.csv` et les écrire dans l'app (`assets/drawings/`) ; ne refait que ceux qui ont changé (`--all` : tous) |
+| `pipeline` | `uv run python -m lutece_pipeline.header_art` | détourer les aquarelles du haut des pages listées dans `review/header_art.csv` (originaux dans `data/raw/drawings/headers/`) et les écrire dans l'app (`assets/headers/`) |
 | `pipeline` | `uv run python -m lutece_pipeline.export_bundle` | régénérer le fichier des monuments embarqué dans l'app |
 | `pipeline` | `uv run python -m lutece_pipeline.export_places` | écrire les lieux de l'app pour le serveur (`supabase/seeds/places.sql`, après `export_bundle`) |
 | racine | `supabase start` · `supabase stop` | pile locale (runtime de conteneurs requis) |
