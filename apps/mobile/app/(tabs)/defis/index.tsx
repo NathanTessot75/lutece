@@ -4,12 +4,16 @@ import { ScrollView, StyleSheet } from 'react-native';
 import { WithinReach } from '@/features/badges/WithinReach';
 import { DailyCard } from '@/features/challenges/DailyCard';
 import { NearbyCard } from '@/features/challenges/NearbyCard';
+import { HeaderArt } from '@/features/navigation/HeaderArt';
 import { LinkRow } from '@/features/navigation/LinkRow';
 import { SectionHeading } from '@/features/navigation/SectionHeading';
 import { useRanking } from '@/features/ranking/RankingProvider';
 import { WeeklyPodium } from '@/features/ranking/WeeklyPodium';
 import { useTabBarInsets } from '@/lib/tabBar';
 import { useTheme } from '@/lib/theme';
+
+// The golden statue of Joan of Arc, place des Pyramides, facing the title.
+const HEADER_ART: number = require('../../../assets/headers/defis.webp');
 
 /**
  * What the player can aim for: the place of the day, the podium of the
@@ -30,6 +34,8 @@ export default function ChallengesScreen() {
         contentInsetAdjustmentBehavior="automatic"
         {...tabBarInsets}
       >
+        {/* Smaller and higher than elsewhere: the statue stands whole above the first card. */}
+        <HeaderArt source={HEADER_ART} title="Défis" focus={0.55} height={176} foot={16} />
         <DailyCard />
         {ranking.available && <SectionHeading>Classement</SectionHeading>}
         {ranking.available && ranking.username !== null && <WeeklyPodium />}

@@ -4,11 +4,15 @@ import { ScrollView, StyleSheet } from 'react-native';
 
 import { BadgeStrip } from '@/features/badges/BadgeStrip';
 import { useContribution } from '@/features/contribute/ContributeProvider';
+import { HeaderArt } from '@/features/navigation/HeaderArt';
 import { LinkRow } from '@/features/navigation/LinkRow';
 import { PlayerCard } from '@/features/profile/PlayerCard';
 import { useTabBarInsets } from '@/lib/tabBar';
 import { useTheme } from '@/lib/theme';
 import { Text } from '@/lib/typography';
+
+// The fountain of the Observatoire, its four figures raising the globe.
+const HEADER_ART: number = require('../../../assets/headers/profil.webp');
 
 function Heading({ children }: { children: string }) {
   const theme = useTheme();
@@ -30,6 +34,8 @@ export default function ProfileScreen() {
         contentInsetAdjustmentBehavior="automatic"
         {...tabBarInsets}
       >
+        {/* A little smaller and lower than elsewhere: the globe just under the status bar, the jets above the first card. */}
+        <HeaderArt source={HEADER_ART} title="Profil" focus={0.6} height={180} foot={52} />
         <PlayerCard />
         <BadgeStrip />
 

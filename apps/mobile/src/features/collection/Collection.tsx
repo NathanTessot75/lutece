@@ -8,6 +8,7 @@ import { type MonumentSummary, listMonuments } from '@/db/monuments';
 import { listCoverCandidates } from '@/db/series';
 import { totalPoints } from '@/features/game/rarity';
 import { useOpenMonument } from '@/features/monuments/useOpenMonument';
+import { HeaderArt } from '@/features/navigation/HeaderArt';
 import { useGroups } from '@/features/progress/useGroups';
 import { formatArrondissement } from '@/lib/format';
 import { RAISED_LOW } from '@/lib/surface';
@@ -21,6 +22,9 @@ import { CatalogueHero } from './CatalogueHero';
 import { type Filter, chapters, numberPlaces, rows } from './catalogue';
 import { SeriesStrip } from './SeriesStrip';
 import { chooseCovers } from './seriesCovers';
+
+// The dome of the Institut de France, at the top of the collection.
+const HEADER_ART: number = require('../../../assets/headers/collection.webp');
 
 const FILTERS: readonly { filter: Filter; label: string }[] = [
   { filter: 'all', label: 'Tous' },
@@ -149,6 +153,7 @@ export function Collection() {
       ListHeaderComponent={
         monuments === null ? null : (
           <>
+            <HeaderArt source={HEADER_ART} title="Collection" focus={0.576} />
             <CatalogueHero
               monuments={monuments}
               captured={byMonument}
