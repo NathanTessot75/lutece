@@ -6,7 +6,6 @@ import { BadgeStrip } from '@/features/badges/BadgeStrip';
 import { useContribution } from '@/features/contribute/ContributeProvider';
 import { LinkRow } from '@/features/navigation/LinkRow';
 import { PlayerCard } from '@/features/profile/PlayerCard';
-import { PlayerFigures } from '@/features/profile/PlayerFigures';
 import { useRanking } from '@/features/ranking/RankingProvider';
 import { useTabBarInsets } from '@/lib/tabBar';
 import { useTheme } from '@/lib/theme';
@@ -35,7 +34,6 @@ export default function ProfileScreen() {
         {...tabBarInsets}
       >
         <PlayerCard />
-        <PlayerFigures />
         <BadgeStrip />
 
         {shared && <Heading>Jeu</Heading>}
