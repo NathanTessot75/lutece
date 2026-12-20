@@ -1,8 +1,17 @@
 import { useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SymbolView } from 'expo-symbols';
-import { useEffect, useState } from 'react';
-import { Animated, Pressable, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
+import { type RefObject, useEffect, useRef, useState } from 'react';
+import {
+  Animated,
+  Pressable,
+  type SectionList,
+  StyleSheet,
+  TextInput,
+  View,
+  useWindowDimensions,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { type MonumentSummary, listMonuments } from '@/db/monuments';
 import { listCoverCandidates } from '@/db/series';
@@ -20,9 +29,16 @@ import { Text, fonts } from '@/lib/typography';
 import { useCaptures } from './CapturesProvider';
 import { COLUMNS, CardRow, MARGIN, cardSize } from './CatalogueCard';
 import { CatalogueHero } from './CatalogueHero';
-import { type Filter, chapters, numberPlaces, rows } from './catalogue';
+import { type Chapter, type Entry, type Filter, chapters, numberPlaces, rows } from './catalogue';
 import { SeriesStrip } from './SeriesStrip';
 import { chooseCovers } from './seriesCovers';
+
+// From the top of the safe area to where the filters come to rest when the
+// search opens: under the folded navigation bar and its settings button.
+const UNDER_BAR = 84;
+// How long the list takes to bring the filters up. The field takes the focus
+// only then: a focus while the list moves would stop it.
+const SCROLL_TIME_MS = 350;
 
 // The dome of the Institut de France, at the top of the collection.
 const HEADER_ART: number = require('../../../assets/headers/collection.webp');
@@ -49,13 +65,16 @@ type FiltersProps = {
   onFilter: (filter: Filter) => void;
   search: string | null;
   onSearch: (search: string | null) => void;
+  /** Where the filters stand in the list, once laid out. */
+  onPlaced: (top: number) => void;
+  field: RefObject<TextInput | null>;
   theme: Theme;
 };
 
 /** All the places, those captured or those to capture; and a search by name or number. */
-function Filters({ filter, onFilter, search, onSearch, theme }: FiltersProps) {
+function Filters({ filter, onFilter, search, onSearch, onPlaced, field, theme }: FiltersProps) {
   return (
-    <View style={styles.filters}>
+    <View style={styles.filters} onLayout={(event) => onPlaced(event.nativeEvent.layout.y)}>
       <View style={styles.chips}>
         {FILTERS.map((one) => {
           const chosen = one.filter === filter;
@@ -96,12 +115,12 @@ function Filters({ filter, onFilter, search, onSearch, theme }: FiltersProps) {
       {search !== null && (
         <View style={[styles.search, { backgroundColor: theme.surface }]}>
           <TextInput
+            ref={field}
             style={[styles.searchInput, { color: theme.text, fontFamily: fonts.regular }]}
             value={search}
             onChangeText={onSearch}
             placeholder="Nom ou numéro"
             placeholderTextColor={theme.secondaryText}
-            autoFocus
             autoCorrect={false}
             clearButtonMode="while-editing"
             returnKeyType="search"
@@ -128,6 +147,23 @@ export function Collection() {
   const [filter, setFilter] = useState<Filter>('all');
   // Null while the search is closed.
   const [search, setSearch] = useState<string | null>(null);
+  const list = useRef<SectionList<Entry[], { chapter: Chapter }>>(null);
+  const filtersTop = useRef(0);
+  const field = useRef<TextInput>(null);
+  const insets = useSafeAreaInsets();
+
+  // Opening the search brings the filters to the top of the screen, so that
+  // the field and what it finds stay above the keyboard.
+  function onSearch(next: string | null) {
+    if (search === null && next !== null) {
+      list.current?.getScrollResponder()?.scrollTo({
+        y: filtersTop.current - insets.top - UNDER_BAR,
+        animated: true,
+      });
+      setTimeout(() => field.current?.focus(), SCROLL_TIME_MS);
+    }
+    setSearch(next);
+  }
 
   useEffect(() => {
     let current = true;
@@ -155,6 +191,7 @@ export function Collection() {
       : 'Aucun lieu ne correspond.';
   return (
     <Animated.SectionList
+      ref={list}
       sections={sections}
       keyExtractor={(row) => row[0].monument.id}
       contentInsetAdjustmentBehavior="automatic"
@@ -191,7 +228,11 @@ export function Collection() {
               filter={filter}
               onFilter={setFilter}
               search={search}
-              onSearch={setSearch}
+              onSearch={onSearch}
+              onPlaced={(top) => {
+                filtersTop.current = top;
+              }}
+              field={field}
               theme={theme}
             />
           </>
