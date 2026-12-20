@@ -2,12 +2,8 @@ import { useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
-import { useCaptures } from '@/features/collection/CapturesProvider';
-import { totalPoints } from '@/features/game/rarity';
-import { titleFor } from '@/features/game/titles';
 import { useRanking } from '@/features/ranking/RankingProvider';
 import { PseudonymRefused, pseudonymProblem } from '@/features/ranking/send';
-import { formatCount } from '@/lib/format';
 import { useTheme } from '@/lib/theme';
 import { Text, fonts } from '@/lib/typography';
 
@@ -54,14 +50,11 @@ function askPseudonym(current: string, rename: Rename) {
   );
 }
 
-/** Who the player is: their pseudonym, their title and the way to the next one. */
+/** Who the player is: their pseudonym, and the way to choose or change it. */
 export function PlayerCard() {
   const theme = useTheme();
   const router = useRouter();
-  const { captures } = useCaptures();
   const ranking = useRanking();
-  const points = totalPoints(captures);
-  const { title, next, progress } = titleFor(points);
   const name = ranking.username ?? 'Joueur anonyme';
 
   return (
@@ -81,31 +74,9 @@ export function PlayerCard() {
             </Text>
           )}
         </View>
-        <View style={styles.names}>
-          <Text style={[styles.kicker, { color: theme.accent }]}>
-            {title.name.toLocaleUpperCase('fr')}
-          </Text>
-          <Text style={[styles.name, { color: theme.text }]} numberOfLines={1}>
-            {name}
-          </Text>
-        </View>
-      </View>
-
-      <View style={styles.climb}>
-        <Text style={[styles.next, { color: theme.text }]}>
-          {next === null
-            ? 'Vous avez atteint le plus haut titre.'
-            : `Encore ${formatCount(next.from - points)} points pour devenir ${next.name}`}
+        <Text style={[styles.name, { color: theme.text }]} numberOfLines={1}>
+          {name}
         </Text>
-        <View
-          style={[styles.track, { backgroundColor: theme.background }]}
-          accessibilityRole="progressbar"
-          accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }}
-        >
-          <View
-            style={[styles.fill, { backgroundColor: theme.gold, width: `${progress * 100}%` }]}
-          />
-        </View>
       </View>
 
       {ranking.available && (
@@ -153,6 +124,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
+    paddingBottom: 16,
   },
   avatar: {
     width: 64,
@@ -166,35 +138,11 @@ const styles = StyleSheet.create({
     fontSize: 30,
     lineHeight: 36,
   },
-  names: {
-    flex: 1,
-    gap: 1,
-  },
-  kicker: {
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 1.2,
-  },
   name: {
+    flex: 1,
     fontFamily: fonts.title,
     fontSize: 24,
     lineHeight: 30,
-  },
-  climb: {
-    gap: 8,
-    paddingVertical: 14,
-  },
-  next: {
-    fontSize: 14,
-  },
-  track: {
-    height: 8,
-    borderRadius: 4,
-    overflow: 'hidden',
-  },
-  fill: {
-    height: '100%',
-    borderRadius: 4,
   },
   choose: {
     flexDirection: 'row',
