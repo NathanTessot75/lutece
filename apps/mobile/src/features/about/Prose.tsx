@@ -2,6 +2,7 @@ import { SymbolView } from 'expo-symbols';
 import type { ReactNode } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
+import { RAISED, TILE_RADIUS } from '@/lib/surface';
 import { useTheme } from '@/lib/theme';
 import { Text } from '@/lib/typography';
 
@@ -95,9 +96,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    borderRadius: 16,
+    borderRadius: TILE_RADIUS,
     paddingHorizontal: 14,
     paddingVertical: 12,
+    ...RAISED,
   },
   pressed: {
     opacity: 0.7,

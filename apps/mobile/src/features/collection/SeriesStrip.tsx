@@ -11,12 +11,13 @@ import {
 import type { Groups } from '@/db/series';
 import { countProgress, formatProgress, isComplete } from '@/features/game/progress';
 import { drawingOf } from '@/features/monuments/drawings';
+import { RAISED, SHADOW_ROOM, TILE_RADIUS } from '@/lib/surface';
 import { type Theme, useTheme } from '@/lib/theme';
 import { Text } from '@/lib/typography';
 
 const WIDTH = 136;
 const PICTURE = 88;
-const RADIUS = 16;
+const RADIUS = TILE_RADIUS;
 // The drawing sits in a slot inside the card, as on the cards of the catalogue.
 const INSET = 4;
 
@@ -103,6 +104,7 @@ export function SeriesStrip({ series, covers, captured, onOpen }: Props) {
         data={series}
         keyExtractor={(one) => one.slug}
         showsHorizontalScrollIndicator={false}
+        style={styles.scroller}
         contentContainerStyle={styles.list}
         ItemSeparatorComponent={Gap}
         renderItem={({ item }) => {
@@ -137,8 +139,12 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     marginHorizontal: 16,
   },
+  scroller: {
+    marginVertical: -SHADOW_ROOM,
+  },
   list: {
     paddingHorizontal: 16,
+    paddingVertical: SHADOW_ROOM,
   },
   gap: {
     width: 10,
@@ -146,7 +152,7 @@ const styles = StyleSheet.create({
   card: {
     width: WIDTH,
     borderRadius: RADIUS,
-    overflow: 'hidden',
+    ...RAISED,
   },
   pressed: {
     opacity: 0.75,

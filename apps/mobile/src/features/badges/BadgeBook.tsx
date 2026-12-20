@@ -1,6 +1,7 @@
 import { Alert, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { type BadgeState, FAMILIES } from '@/features/game/badges';
+import { RAISED, TILE_RADIUS } from '@/lib/surface';
 import { type Theme, useTheme } from '@/lib/theme';
 import { Text } from '@/lib/typography';
 
@@ -99,7 +100,8 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
   tile: {
     alignItems: 'center',
-    borderRadius: 14,
+    borderRadius: TILE_RADIUS,
+    ...RAISED,
     paddingVertical: 12,
     paddingHorizontal: 6,
     gap: 4,

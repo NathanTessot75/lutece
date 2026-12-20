@@ -8,6 +8,7 @@ import { useCaptures } from '@/features/collection/CapturesProvider';
 import { advancesOf, formatProgress, isComplete } from '@/features/game/progress';
 import { tierLabel } from '@/features/game/rarity';
 import { capitalize, formatArrondissement, formatCentury } from '@/lib/format';
+import { CARD_RADIUS, RAISED } from '@/lib/surface';
 import { type Theme, useTheme } from '@/lib/theme';
 
 import { useGroups } from '@/features/progress/useGroups';
@@ -353,8 +354,9 @@ const styles = StyleSheet.create({
   },
   group: {
     marginHorizontal: 16,
-    borderRadius: 12,
+    borderRadius: CARD_RADIUS,
     paddingHorizontal: 14,
+    ...RAISED,
   },
   row: {
     paddingVertical: 11,

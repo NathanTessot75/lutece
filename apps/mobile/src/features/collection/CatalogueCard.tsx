@@ -4,6 +4,7 @@ import { Image, Pressable, StyleSheet, View } from 'react-native';
 import type { Capture } from '@/db/captures';
 import { photoUri } from '@/features/capture/photos';
 import { drawingOf } from '@/features/monuments/drawings';
+import { RAISED, TILE_RADIUS } from '@/lib/surface';
 import type { Theme } from '@/lib/theme';
 import { Text } from '@/lib/typography';
 
@@ -14,7 +15,7 @@ export const COLUMNS = 3;
 export const MARGIN = 16;
 const GAP = 10;
 // The photo sits in a slot within the card, its corners following the card's.
-const RADIUS = 16;
+const RADIUS = TILE_RADIUS;
 const INSET = 4;
 // A drawing keeps this share of the slot free all around it.
 const DRAWING_MARGIN = 0.08;
@@ -148,7 +149,7 @@ const styles = StyleSheet.create({
   },
   card: {
     borderRadius: RADIUS,
-    overflow: 'hidden',
+    ...RAISED,
   },
   outline: {
     position: 'absolute',

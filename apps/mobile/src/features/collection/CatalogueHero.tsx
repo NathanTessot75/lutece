@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import type { MonumentSummary } from '@/db/monuments';
 import { formatPoints } from '@/features/game/rarity';
 import { formatCount } from '@/lib/format';
+import { CARD_RADIUS, RAISED } from '@/lib/surface';
 import type { Theme } from '@/lib/theme';
 import { Text, fonts } from '@/lib/typography';
 
@@ -49,9 +50,10 @@ const styles = StyleSheet.create({
   hero: {
     marginHorizontal: MARGIN,
     marginTop: 4,
-    borderRadius: 20,
+    borderRadius: CARD_RADIUS,
     padding: 16,
     gap: 10,
+    ...RAISED,
   },
   heroLine: {
     flexDirection: 'row',

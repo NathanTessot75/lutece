@@ -2,6 +2,7 @@ import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { type BadgeState, withinReach } from '@/features/game/badges';
 import { SectionHeading } from '@/features/navigation/SectionHeading';
+import { CARD_RADIUS, RAISED } from '@/lib/surface';
 import { type Theme, useTheme } from '@/lib/theme';
 import { Text } from '@/lib/typography';
 
@@ -74,8 +75,9 @@ export function WithinReach() {
 const styles = StyleSheet.create({
   card: {
     marginHorizontal: 16,
-    borderRadius: 16,
+    borderRadius: CARD_RADIUS,
     paddingHorizontal: 14,
+    ...RAISED,
   },
   row: {
     flexDirection: 'row',

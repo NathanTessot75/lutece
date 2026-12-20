@@ -5,6 +5,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react
 import { formatPoints } from '@/features/game/rarity';
 import { formatCount } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
+import { CARD_RADIUS, RAISED, RAISED_LOW, TILE_RADIUS } from '@/lib/surface';
 import { type Theme, useTheme } from '@/lib/theme';
 import { Text, fonts } from '@/lib/typography';
 
@@ -304,10 +305,13 @@ function Board({ theme }: { theme: Theme }) {
             : 'Personne n’a encore de capture comptée ici.'}
         </Text>
       ) : (
-        <View style={styles.list}>
-          {standings.map((standing) => (
-            <Row key={`${standing.rank}-${standing.username}`} standing={standing} theme={theme} />
-          ))}
+        // The shadow on the outer view, the rows cut to the corners by the inner one.
+        <View style={[styles.listShadow, { backgroundColor: theme.surface }]}>
+          <View style={styles.list}>
+            {standings.map((standing) => (
+              <Row key={`${standing.rank}-${standing.username}`} standing={standing} theme={theme} />
+            ))}
+          </View>
         </View>
       )}
       {period === 'week' &&
@@ -384,7 +388,8 @@ const styles = StyleSheet.create({
   heading: { fontSize: 15, fontWeight: '600' },
   note: { fontSize: 14, lineHeight: 20 },
   input: {
-    borderRadius: 12,
+    borderRadius: 14,
+    ...RAISED_LOW,
     paddingHorizontal: 14,
     paddingVertical: 12,
     fontFamily: fonts.regular,
@@ -392,7 +397,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   problem: { fontSize: 14 },
-  button: { alignItems: 'center', borderRadius: 14, paddingVertical: 14 },
+  button: { alignItems: 'center', borderRadius: TILE_RADIUS, paddingVertical: 14 },
   buttonLabel: { fontSize: 17, fontWeight: '600' },
   board: { paddingBottom: 32 },
   periods: {
@@ -401,15 +406,17 @@ const styles = StyleSheet.create({
     marginTop: 12,
     borderRadius: 999,
     padding: 3,
+    ...RAISED_LOW,
   },
   period: { flex: 1, alignItems: 'center', borderRadius: 999, paddingVertical: 8 },
   periodLabel: { fontSize: 15, fontWeight: '600' },
   reset: { paddingHorizontal: 16, paddingBottom: 4 },
   scopes: { paddingHorizontal: 16, paddingVertical: 12, gap: 8 },
-  scope: { borderRadius: 16, paddingHorizontal: 14, paddingVertical: 7 },
+  scope: { borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7, ...RAISED_LOW },
   scopeLabel: { fontSize: 15, fontWeight: '600' },
   message: { paddingHorizontal: 16, paddingVertical: 12, gap: 6 },
-  list: { marginHorizontal: 16, borderRadius: 12, overflow: 'hidden' },
+  listShadow: { marginHorizontal: 16, borderRadius: CARD_RADIUS, ...RAISED },
+  list: { borderRadius: CARD_RADIUS, overflow: 'hidden' },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -425,5 +432,5 @@ const styles = StyleSheet.create({
   points: { fontSize: 15, fontWeight: '600', fontVariant: ['tabular-nums'] },
   footer: { paddingHorizontal: 16, paddingTop: 20, gap: 8 },
   action: { fontSize: 17 },
-  leave: { marginTop: 8 },
+  leave: { marginTop: 8, ...RAISED },
 });

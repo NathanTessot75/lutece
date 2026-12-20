@@ -4,6 +4,7 @@ import { Linking, Pressable, SectionList, StyleSheet, View } from 'react-native'
 
 import { type PhotoCredit, listPhotoCredits } from '@/db/monuments';
 import { formatCount } from '@/lib/format';
+import { TILE_RADIUS } from '@/lib/surface';
 import { useTheme } from '@/lib/theme';
 import { Text } from '@/lib/typography';
 
@@ -102,16 +103,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 10,
   },
+  // The corners of the other cards, without their shadow: each row would
+  // cast it on the one above.
   first: {
-    borderTopLeftRadius: 12,
-    borderTopRightRadius: 12,
+    borderTopLeftRadius: TILE_RADIUS,
+    borderTopRightRadius: TILE_RADIUS,
   },
   following: {
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   last: {
-    borderBottomLeftRadius: 12,
-    borderBottomRightRadius: 12,
+    borderBottomLeftRadius: TILE_RADIUS,
+    borderBottomRightRadius: TILE_RADIUS,
   },
   pressed: {
     opacity: 0.7,

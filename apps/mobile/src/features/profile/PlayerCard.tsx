@@ -10,6 +10,7 @@ import { totalPoints } from '@/features/game/rarity';
 import { useRanking } from '@/features/ranking/RankingProvider';
 import { PseudonymRefused, pseudonymProblem } from '@/features/ranking/send';
 import { formatCount } from '@/lib/format';
+import { CARD_RADIUS, RAISED } from '@/lib/surface';
 import { type Theme, useTheme } from '@/lib/theme';
 import { Text, fonts } from '@/lib/typography';
 
@@ -186,7 +187,8 @@ export function PlayerCard() {
 const styles = StyleSheet.create({
   card: {
     marginHorizontal: 16,
-    borderRadius: 22,
+    borderRadius: CARD_RADIUS,
+    ...RAISED,
     paddingTop: 16,
     paddingHorizontal: 16,
     paddingBottom: 4,

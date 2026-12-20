@@ -11,6 +11,7 @@ import { useOpenMonument } from '@/features/monuments/useOpenMonument';
 import { SectionHeading } from '@/features/navigation/SectionHeading';
 import { formatDistance } from '@/lib/format';
 import { useLocationAccess, usePosition } from '@/lib/location';
+import { RAISED, TILE_RADIUS } from '@/lib/surface';
 import { useTheme } from '@/lib/theme';
 import { Text } from '@/lib/typography';
 
@@ -96,9 +97,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     marginHorizontal: 16,
-    borderRadius: 16,
+    borderRadius: TILE_RADIUS,
     paddingHorizontal: 14,
     paddingVertical: 12,
+    ...RAISED,
   },
   pressed: {
     opacity: 0.6,

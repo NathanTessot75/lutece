@@ -3,6 +3,7 @@ import { SymbolView } from 'expo-symbols';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 
 import { showcase } from '@/features/game/badges';
+import { SHADOW_ROOM } from '@/lib/surface';
 import { useTheme } from '@/lib/theme';
 import { Text } from '@/lib/typography';
 
@@ -40,6 +41,7 @@ export function BadgeStrip() {
           data={showcase(states, SHOWN)}
           keyExtractor={(state) => state.badge.slug}
           showsHorizontalScrollIndicator={false}
+          style={styles.scroller}
           contentContainerStyle={styles.list}
           ItemSeparatorComponent={Gap}
           renderItem={({ item }) => <BadgeTile state={item} width={TILE} theme={theme} />}
@@ -77,8 +79,12 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '600',
   },
+  scroller: {
+    marginVertical: -SHADOW_ROOM,
+  },
   list: {
     paddingHorizontal: 16,
+    paddingVertical: SHADOW_ROOM,
   },
   gap: {
     width: 10,

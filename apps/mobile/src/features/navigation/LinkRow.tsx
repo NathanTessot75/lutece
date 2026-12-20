@@ -1,6 +1,7 @@
 import { type SFSymbol, SymbolView } from 'expo-symbols';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { RAISED, TILE_RADIUS } from '@/lib/surface';
 import { useTheme } from '@/lib/theme';
 import { Text } from '@/lib/typography';
 
@@ -54,7 +55,8 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    borderRadius: 16,
+    borderRadius: TILE_RADIUS,
+    ...RAISED,
   },
   pressed: {
     opacity: 0.7,

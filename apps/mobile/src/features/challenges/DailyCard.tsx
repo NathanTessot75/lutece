@@ -9,6 +9,7 @@ import { drawingOf } from '@/features/monuments/drawings';
 import { useOpenMonument } from '@/features/monuments/useOpenMonument';
 import { formatDistance } from '@/lib/format';
 import { useLocationAccess, usePosition } from '@/lib/location';
+import { CARD_RADIUS, RAISED } from '@/lib/surface';
 import { useTheme } from '@/lib/theme';
 import { Text, fonts } from '@/lib/typography';
 
@@ -17,6 +18,8 @@ import { useDailyChallenge } from './DailyChallengeProvider';
 
 // The time left is written to the minute.
 const TICK_MS = 30_000;
+// The drawing sits in a slot this far inside the card, its corners following the card's.
+const ART_INSET = 6;
 
 function Chip({ icon, text, gold = false }: { icon?: SFSymbol; text: string; gold?: boolean }) {
   const theme = useTheme();
@@ -129,8 +132,8 @@ export function DailyCard() {
 const styles = StyleSheet.create({
   card: {
     marginHorizontal: 16,
-    borderRadius: 22,
-    overflow: 'hidden',
+    borderRadius: CARD_RADIUS,
+    ...RAISED,
   },
   pressed: {
     opacity: 0.85,
@@ -138,9 +141,9 @@ const styles = StyleSheet.create({
   // The drawing in a slot inside the card, as on the cards of the collection.
   art: {
     height: 150,
-    margin: 6,
+    margin: ART_INSET,
     marginBottom: 0,
-    borderRadius: 16,
+    borderRadius: CARD_RADIUS - ART_INSET,
     padding: 12,
     alignItems: 'center',
     justifyContent: 'center',

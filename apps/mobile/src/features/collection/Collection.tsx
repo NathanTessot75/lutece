@@ -10,6 +10,7 @@ import { totalPoints } from '@/features/game/rarity';
 import { useOpenMonument } from '@/features/monuments/useOpenMonument';
 import { useGroups } from '@/features/progress/useGroups';
 import { formatArrondissement } from '@/lib/format';
+import { RAISED_LOW } from '@/lib/surface';
 import { useTabBarInsets } from '@/lib/tabBar';
 import { type Theme, useTheme } from '@/lib/theme';
 import { Text, fonts } from '@/lib/typography';
@@ -210,6 +211,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     paddingHorizontal: 14,
     paddingVertical: 8,
+    ...RAISED_LOW,
   },
   searchChip: {
     marginLeft: 'auto',
@@ -223,6 +225,7 @@ const styles = StyleSheet.create({
   search: {
     borderRadius: 14,
     paddingHorizontal: 14,
+    ...RAISED_LOW,
   },
   searchInput: {
     fontSize: 16,

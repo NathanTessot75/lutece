@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { formatPoints } from '@/features/game/rarity';
 import { supabase } from '@/lib/supabase';
+import { CARD_RADIUS, RAISED } from '@/lib/surface';
 import { NIGHT, type Theme, useTheme } from '@/lib/theme';
 import { Text, fonts } from '@/lib/typography';
 
@@ -155,7 +156,8 @@ export function WeeklyPodium() {
 const styles = StyleSheet.create({
   card: {
     marginHorizontal: 16,
-    borderRadius: 22,
+    borderRadius: CARD_RADIUS,
+    ...RAISED,
     paddingTop: 14,
     paddingHorizontal: 16,
     gap: 12,

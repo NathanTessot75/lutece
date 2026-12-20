@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 
 import { formatCount } from '@/lib/format';
+import { RAISED, TILE_RADIUS } from '@/lib/surface';
 import { type Theme, useTheme } from '@/lib/theme';
 import { Text } from '@/lib/typography';
 
@@ -149,7 +150,7 @@ const styles = StyleSheet.create({
   section: { gap: 4 },
   heading: { fontSize: 15, fontWeight: '600' },
   note: { fontSize: 14, lineHeight: 20 },
-  group: { borderRadius: 14, overflow: 'hidden' },
+  group: { borderRadius: TILE_RADIUS, ...RAISED },
   switchRow: {
     flexDirection: 'row',
     alignItems: 'center',
