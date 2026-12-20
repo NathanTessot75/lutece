@@ -1,3 +1,4 @@
+import { SymbolView } from 'expo-symbols';
 import { StyleSheet, View } from 'react-native';
 
 import type { MonumentSummary } from '@/db/monuments';
@@ -16,7 +17,7 @@ type Props = {
   theme: Theme;
 };
 
-/** How much of these places is captured, and the points they brought. */
+/** How much of these places is captured, and the points they brought: in the gilding of what is won. */
 export function CatalogueHero({ monuments, captured, points, theme }: Props) {
   const total = monuments.length;
   const count = monuments.filter((monument) => captured.has(monument.id)).length;
@@ -27,9 +28,10 @@ export function CatalogueHero({ monuments, captured, points, theme }: Props) {
         <Text style={[styles.heroTotal, { color: theme.secondaryText }]}>
           / {formatCount(total)} {total > 1 ? 'lieux capturés' : 'lieu capturé'}
         </Text>
-        <Text style={[styles.heroPoints, { color: theme.rarity.légendaire }]}>
-          {formatPoints(points)}
-        </Text>
+        <View style={styles.points}>
+          <SymbolView name="star.fill" size={17} tintColor={theme.gold} type="monochrome" />
+          <Text style={[styles.heroPoints, { color: theme.gold }]}>{formatPoints(points)}</Text>
+        </View>
       </View>
       <View style={[styles.track, { backgroundColor: theme.separator }]}>
         <View
@@ -37,7 +39,7 @@ export function CatalogueHero({ monuments, captured, points, theme }: Props) {
             styles.fill,
             {
               width: `${total === 0 ? 0 : (count / total) * 100}%`,
-              backgroundColor: theme.captured,
+              backgroundColor: theme.gold,
             },
           ]}
         />
@@ -71,8 +73,13 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 15,
   },
+  points: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
   heroPoints: {
-    fontSize: 15,
+    fontSize: 17,
     fontWeight: '700',
   },
   track: {
