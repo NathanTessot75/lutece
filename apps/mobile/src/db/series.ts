@@ -26,13 +26,14 @@ const MEMBERS = `
   from monument_series ms join monuments m on m.id = ms.monument_id
   where m.readiness <> 'not_ready'
 `;
-// The places of each series, the best known first.
+// The places of each series, the best known first: the rarest, since the
+// famous places are the legendary ones.
 const COVER_CANDIDATES = `
   select ms.series_slug as slug, m.id
   from monument_series ms
   join monuments m on m.id = ms.monument_id
   where m.readiness <> 'not_ready'
-  order by ms.series_slug, m.rarity_score is null, m.rarity_score
+  order by ms.series_slug, m.rarity_score is null, m.rarity_score desc
 `;
 const PLACES = `
   select id, arrondissement from monuments

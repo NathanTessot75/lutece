@@ -22,7 +22,7 @@ describe('labels', () => {
   it('explains only the rare tiers', () => {
     expect(tierNote('commun')).toBeNull();
     expect(tierNote(null)).toBeNull();
-    expect(tierNote('légendaire')).toMatch(/moins connus/);
+    expect(tierNote('légendaire')).toMatch(/plus célèbres/);
   });
 
   it('writes points as a count', () => {

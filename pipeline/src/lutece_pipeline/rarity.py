@@ -1,14 +1,16 @@
-"""Step 9 - how rare each place of the app is: the less known, the more points.
+"""Step 9 - how rare each place of the app is: the better known, the rarer.
 
-SPEC §5.5 measures how known a monument is and turns the measure round: a
-place that few people know is worth more than a famous one, which sends the
-players off the beaten track. The measure is the one that chose the places the
-app shows (step `selection`): the readings of the article in a year and the
-number of languages that have one, each as a place among the others from 0 to
-1, and their mean. It is taken again among the places that the app shows, the
-protected monuments and the places that are not, so that the tiers share them
-out in the proportions decided. The number of photos on Commons is left out,
-as for the selection: a known place may have none in its category.
+SPEC §5.5 measures how known a monument is: the famous places of Paris, the
+tour Eiffel or the Louvre, are the legendary ones and bring the most points,
+as the great cards of a collection (decision of 20 December 2026; until then
+the measure was turned round, the least known being the rarest). The measure
+is the one that chose the places the app shows (step `selection`): the
+readings of the article in a year and the number of languages that have one,
+each as a place among the others from 0 to 1, and their mean. It is taken
+again among the places that the app shows, the protected monuments and the
+places that are not, so that the tiers share them out in the proportions
+decided. The number of photos on Commons is left out, as for the selection: a
+known place may have none in its category.
 
 Run with: uv run python -m lutece_pipeline.rarity
 """
@@ -28,12 +30,13 @@ from lutece_pipeline.tables import from_rows, to_records, write_parquet
 logger = logging.getLogger(__name__)
 
 # The tiers, the best known first, and the share of the places in each
-# (decision of 18 October 2026). The app gives each tier its points.
+# (decision of 18 October 2026, turned round on 20 December 2026). The app
+# gives each tier its points.
 TIERS: tuple[tuple[str, float], ...] = (
-    ("commun", 0.40),
-    ("peu_commun", 0.30),
-    ("rare", 0.20),
     ("légendaire", 0.10),
+    ("rare", 0.20),
+    ("peu_commun", 0.30),
+    ("commun", 0.40),
 )
 
 SELECTION_PARQUET = selection.SELECTION_PARQUET
@@ -53,7 +56,8 @@ SCHEMA = pa.schema(
         ("languages", pa.int32()),
         # From 0 to 1: the mean of the two places, 1 for the best known.
         ("notoriety", pa.float64()),
-        # 1 minus the notoriety: the higher, the rarer.
+        # The higher, the rarer: the notoriety itself, the best known being
+        # the rarest.
         ("rarity_score", pa.float64()),
         # 1 for the best known.
         ("rank", pa.int32()),
@@ -127,7 +131,7 @@ def rate(
         {
             **places[index],
             "notoriety": notoriety[index],
-            "rarity_score": 1 - notoriety[index],
+            "rarity_score": notoriety[index],
             "rank": rank,
             "rarity_tier": label,
         }

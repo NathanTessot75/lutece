@@ -142,6 +142,7 @@ function capturedIds(played: readonly Played[]): Set<string> {
   return new Set(played.map((capture) => capture.monumentId));
 }
 
+// The famous places are the rare and legendary ones.
 const isRare = (capture: Played) => capture.tier === 'rare' || capture.tier === 'légendaire';
 
 /** Every badge, those of the series made from the series of the bundle. */
@@ -165,11 +166,11 @@ export function buildBadges(groups: Groups): Badge[] {
       measure: atLeast(goal, (played) => played.length),
     })),
     {
-      slug: 'hors-des-sentiers',
+      slug: 'incontournable',
       family: 'rarete',
-      name: 'Hors des sentiers',
+      name: 'Incontournable',
       condition: 'Capturez un lieu rare ou légendaire.',
-      icon: '🌿',
+      icon: '🗼',
       measure: whether((played) => played.some(isRare)),
     },
     {

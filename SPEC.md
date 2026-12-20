@@ -41,7 +41,7 @@ Une app iOS (Android plus tard) qui transforme Paris en terrain de jeu : on se b
    - **séries** thématiques (ex. entrées de métro Guimard, hôtels particuliers du Marais, églises, ponts) ;
    - badges (premier lever de soleil, 10 km marchés, tous les ponts…) ;
    - classement global et par arrondissement.
-6. **Rareté data‑driven** : un monument peu connu rapporte plus qu'un monument célèbre (section 5.5), ce qui pousse à explorer.
+6. **Rareté data‑driven** : plus un monument est célèbre, plus il est rare et rapporte de points, comme les grandes cartes d'une collection : la tour Eiffel ou le Louvre sont légendaires (section 5.5 ; décision du 20 décembre 2026, qui remplace la règle inverse).
 
 Règles :
 - Un monument ne se capture qu'**une fois** par utilisateur.
@@ -245,7 +245,7 @@ Row Level Security activée partout : un utilisateur ne lit/écrit que ses propr
 
 ### 5.5 Score de rareté
 
-Mesure de la notoriété d'un monument, inversée pour donner plus de points aux lieux méconnus :
+Mesure de la notoriété d'un monument : les lieux les plus connus sont les plus rares et rapportent le plus de points (décision du 20 décembre 2026 ; la mesure était d'abord inversée, au profit des lieux méconnus) :
 - vues annuelles de la page Wikipedia (API Wikimedia pageviews) ;
 - nombre de photos sur Commons ;
 - présence dans des guides ou listes de lieux touristiques (optionnel).

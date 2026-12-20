@@ -71,7 +71,7 @@ describe('evaluate', () => {
       wonAt: '2026-10-02T10:00:00.000Z',
       wonWith: 'b',
     });
-    expect(stateOf('hors-des-sentiers', history).wonWith).toBe('b');
+    expect(stateOf('incontournable', history).wonWith).toBe('b');
   });
 
   it('gives the badge of a series once all its places are captured', () => {

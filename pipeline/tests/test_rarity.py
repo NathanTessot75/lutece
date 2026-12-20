@@ -12,30 +12,29 @@ def known(key: str, views: int | None, languages: int | None) -> dict[str, objec
 
 
 def test_tiers_share_out_the_places_in_the_proportions_decided() -> None:
-    assert rarity.tier_sizes(394) == [158, 118, 79, 39]
-    assert rarity.tier_sizes(10) == [4, 3, 2, 1]
+    assert rarity.tier_sizes(394) == [39, 79, 118, 158]
+    assert rarity.tier_sizes(10) == [1, 2, 3, 4]
     # The last tier takes what rounding leaves.
     assert sum(rarity.tier_sizes(7)) == 7
     assert rarity.tier_sizes(0) == [0, 0, 0, 0]
 
 
-def test_the_least_known_places_are_the_rarest() -> None:
+def test_the_best_known_places_are_the_rarest() -> None:
     places = [known(f"P{n}", views=100 * n, languages=n) for n in range(1, 11)]
     rated = to_records(rarity.rate(places))
     # The best known first.
     assert [row["key"] for row in rated] == [f"P{n}" for n in range(10, 0, -1)]
     assert [row["rank"] for row in rated] == list(range(1, 11))
     assert [row["rarity_tier"] for row in rated] == [
-        *["commun"] * 4,
-        *["peu_commun"] * 3,
-        *["rare"] * 2,
         "légendaire",
+        *["rare"] * 2,
+        *["peu_commun"] * 3,
+        *["commun"] * 4,
     ]
     assert rated[0]["notoriety"] == pytest.approx(1.0)
-    assert rated[-1]["rarity_score"] == pytest.approx(0.9)
-    assert all(
-        row["rarity_score"] == pytest.approx(1 - row["notoriety"]) for row in rated
-    )
+    assert rated[0]["rarity_score"] == pytest.approx(1.0)
+    assert rated[-1]["rarity_score"] == pytest.approx(0.1)
+    assert all(row["rarity_score"] == row["notoriety"] for row in rated)
 
 
 def test_readings_and_languages_weigh_the_same() -> None:

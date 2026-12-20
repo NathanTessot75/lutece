@@ -16,10 +16,11 @@ const LABELS: Record<RarityTier, string> = {
   légendaire: 'Légendaire',
 };
 
-// What a tier means, for the tiers that deserve a word at the capture.
+// What a tier means, for the tiers that deserve a word at the capture: the
+// better known a place, the rarer it is.
 const NOTES: Partial<Record<RarityTier, string>> = {
-  rare: 'Un lieu que peu de gens connaissent.',
-  légendaire: 'L’un des lieux les moins connus de Lutèce.',
+  rare: 'Un lieu que beaucoup connaissent.',
+  légendaire: 'L’un des lieux les plus célèbres de Lutèce.',
 };
 
 /** The points of a capture; a place that the pipeline did not rate counts as common. */
