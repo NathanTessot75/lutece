@@ -12,9 +12,9 @@ import { useTabBarInsets } from '@/lib/tabBar';
 import { useTheme } from '@/lib/theme';
 
 /**
- * What the player can aim for: the place of the day, the badges within
- * reach, the closest place to capture, the podium of the week and the
- * leaderboards.
+ * What the player can aim for: the place of the day, the podium of the
+ * week and the leaderboards, the badges within reach, and the closest place
+ * to capture.
  */
 export default function ChallengesScreen() {
   const theme = useTheme();
@@ -31,8 +31,6 @@ export default function ChallengesScreen() {
         {...tabBarInsets}
       >
         <DailyCard />
-        <WithinReach />
-        <NearbyCard />
         {ranking.available && <SectionHeading>Classement</SectionHeading>}
         {ranking.available && ranking.username !== null && <WeeklyPodium />}
         {ranking.available && ranking.username === null && (
@@ -42,6 +40,8 @@ export default function ChallengesScreen() {
             onPress={() => router.push('/leaderboard')}
           />
         )}
+        <WithinReach />
+        <NearbyCard />
       </ScrollView>
     </>
   );
