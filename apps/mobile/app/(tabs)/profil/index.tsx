@@ -6,7 +6,6 @@ import { BadgeStrip } from '@/features/badges/BadgeStrip';
 import { useContribution } from '@/features/contribute/ContributeProvider';
 import { LinkRow } from '@/features/navigation/LinkRow';
 import { PlayerCard } from '@/features/profile/PlayerCard';
-import { useRanking } from '@/features/ranking/RankingProvider';
 import { useTabBarInsets } from '@/lib/tabBar';
 import { useTheme } from '@/lib/theme';
 import { Text } from '@/lib/typography';
@@ -21,9 +20,7 @@ export default function ProfileScreen() {
   const theme = useTheme();
   const tabBarInsets = useTabBarInsets();
   const router = useRouter();
-  const ranking = useRanking();
   const contribution = useContribution();
-  const shared = ranking.available || contribution.available;
   return (
     <>
       <Stack.Screen options={{ title: 'Profil', headerLargeTitle: true }} />
@@ -36,15 +33,7 @@ export default function ProfileScreen() {
         <PlayerCard />
         <BadgeStrip />
 
-        {shared && <Heading>Jeu</Heading>}
-        {ranking.available && (
-          <LinkRow
-            icon="list.number"
-            title="Classement"
-            detail={ranking.username ?? 'Rejoindre'}
-            onPress={() => router.push('/leaderboard')}
-          />
-        )}
+        <Heading>Vos données</Heading>
         {contribution.available && (
           <LinkRow
             icon="photo.stack"
@@ -53,8 +42,6 @@ export default function ProfileScreen() {
             onPress={() => router.push('/contribute')}
           />
         )}
-
-        <Heading>Vos données</Heading>
         <LinkRow
           icon="lock.fill"
           title="Confidentialité"
