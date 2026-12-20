@@ -74,7 +74,9 @@ function describeLocation(monument: MonumentDetails): string[] {
   const lines = (monument.address ?? '')
     .split(ADDRESS_SEPARATOR)
     .map((address) => address.trim())
-    .filter(Boolean);
+    .filter(Boolean)
+    // « Avenue de l'Observatoire », as a line should start.
+    .map(capitalize);
   if (monument.arrondissement !== null) {
     lines.push(`Paris, ${formatArrondissement(monument.arrondissement)}`);
   }
