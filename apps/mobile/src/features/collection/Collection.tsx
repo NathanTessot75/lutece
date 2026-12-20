@@ -33,6 +33,17 @@ const FILTERS: readonly { filter: Filter; label: string }[] = [
   { filter: 'toCapture', label: 'À capturer' },
 ];
 
+// A chosen filter takes the colour of what it shows: the slate for all, the
+// green of what is captured, the gilding of what remains, as on the map.
+function chosenColours(filter: Filter, theme: Theme): { background: string; color: string } {
+  const colours: Record<Filter, { background: string; color: string }> = {
+    all: { background: theme.accent, color: theme.onAccent },
+    captured: { background: theme.captured, color: theme.onCaptured },
+    toCapture: { background: theme.gold, color: theme.onGold },
+  };
+  return colours[filter];
+}
+
 type FiltersProps = {
   filter: Filter;
   onFilter: (filter: Filter) => void;
@@ -48,15 +59,16 @@ function Filters({ filter, onFilter, search, onSearch, theme }: FiltersProps) {
       <View style={styles.chips}>
         {FILTERS.map((one) => {
           const chosen = one.filter === filter;
+          const colours = chosenColours(one.filter, theme);
           return (
             <Pressable
               key={one.filter}
-              style={[styles.chip, { backgroundColor: chosen ? theme.accent : theme.surface }]}
+              style={[styles.chip, { backgroundColor: chosen ? colours.background : theme.surface }]}
               onPress={() => onFilter(one.filter)}
               accessibilityRole="button"
               accessibilityState={{ selected: chosen }}
             >
-              <Text style={[styles.chipLabel, { color: chosen ? theme.onAccent : theme.text }]}>
+              <Text style={[styles.chipLabel, { color: chosen ? colours.color : theme.text }]}>
                 {one.label}
               </Text>
             </Pressable>

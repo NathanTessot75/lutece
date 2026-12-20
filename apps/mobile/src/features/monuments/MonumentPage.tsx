@@ -95,7 +95,8 @@ function describeStatus(monument: MonumentDetails, capture: Capture | null, them
     };
   }
   if (monument.readiness !== 'not_ready') {
-    return { text: 'À capturer', background: theme.pending, color: theme.background };
+    // In the gilding, as the places to capture on the map.
+    return { text: 'À capturer', background: theme.gold, color: theme.onGold };
   }
   return {
     text:
