@@ -1,11 +1,12 @@
 import { Stack, useRouter } from 'expo-router';
-import { ScrollView, StyleSheet } from 'react-native';
+import { Animated, StyleSheet } from 'react-native';
 
 import { WithinReach } from '@/features/badges/WithinReach';
 import { DailyCard } from '@/features/challenges/DailyCard';
 import { NearbyCard } from '@/features/challenges/NearbyCard';
 import { HeaderArt } from '@/features/navigation/HeaderArt';
 import { LinkRow } from '@/features/navigation/LinkRow';
+import { Stone, useStone } from '@/features/navigation/Stone';
 import { SectionHeading } from '@/features/navigation/SectionHeading';
 import { useRanking } from '@/features/ranking/RankingProvider';
 import { WeeklyPodium } from '@/features/ranking/WeeklyPodium';
@@ -24,16 +25,20 @@ export default function ChallengesScreen() {
   const theme = useTheme();
   const tabBarInsets = useTabBarInsets();
   const router = useRouter();
+  const stone = useStone();
   const ranking = useRanking();
   return (
     <>
       <Stack.Screen options={{ title: 'Défis', headerLargeTitle: true }} />
-      <ScrollView
+      <Animated.ScrollView
         style={{ backgroundColor: theme.background }}
         contentContainerStyle={styles.content}
         contentInsetAdjustmentBehavior="automatic"
         {...tabBarInsets}
+        onScroll={stone.onScroll}
+        scrollEventThrottle={16}
       >
+        <Stone offset={stone.offset} />
         {/* Smaller and higher than elsewhere: the statue stands whole above the first card. */}
         <HeaderArt source={HEADER_ART} title="Défis" focus={0.55} height={176} foot={16} />
         <DailyCard />
@@ -48,7 +53,7 @@ export default function ChallengesScreen() {
         )}
         <WithinReach />
         <NearbyCard />
-      </ScrollView>
+      </Animated.ScrollView>
     </>
   );
 }

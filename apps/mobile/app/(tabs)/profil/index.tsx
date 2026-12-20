@@ -1,11 +1,12 @@
 import Constants from 'expo-constants';
 import { Stack, useRouter } from 'expo-router';
-import { ScrollView, StyleSheet } from 'react-native';
+import { Animated, StyleSheet } from 'react-native';
 
 import { BadgeStrip } from '@/features/badges/BadgeStrip';
 import { useContribution } from '@/features/contribute/ContributeProvider';
 import { HeaderArt } from '@/features/navigation/HeaderArt';
 import { LinkRow } from '@/features/navigation/LinkRow';
+import { Stone, useStone } from '@/features/navigation/Stone';
 import { PlayerCard } from '@/features/profile/PlayerCard';
 import { useTabBarInsets } from '@/lib/tabBar';
 import { useTheme } from '@/lib/theme';
@@ -24,16 +25,20 @@ export default function ProfileScreen() {
   const theme = useTheme();
   const tabBarInsets = useTabBarInsets();
   const router = useRouter();
+  const stone = useStone();
   const contribution = useContribution();
   return (
     <>
       <Stack.Screen options={{ title: 'Profil', headerLargeTitle: true }} />
-      <ScrollView
+      <Animated.ScrollView
         style={{ backgroundColor: theme.background }}
         contentContainerStyle={styles.content}
         contentInsetAdjustmentBehavior="automatic"
         {...tabBarInsets}
+        onScroll={stone.onScroll}
+        scrollEventThrottle={16}
       >
+        <Stone offset={stone.offset} />
         {/* A little smaller and lower than elsewhere: the globe just under the status bar, the jets above the first card. */}
         <HeaderArt source={HEADER_ART} title="Profil" focus={0.6} height={180} foot={52} />
         <PlayerCard />
@@ -63,7 +68,7 @@ export default function ProfileScreen() {
         <Text style={[styles.version, { color: theme.secondaryText }]}>
           Lutèce {Constants.expoConfig?.version ?? ''}
         </Text>
-      </ScrollView>
+      </Animated.ScrollView>
     </>
   );
 }

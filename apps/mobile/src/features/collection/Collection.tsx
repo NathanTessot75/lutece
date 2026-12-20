@@ -2,13 +2,14 @@ import { useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useState } from 'react';
-import { Pressable, SectionList, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
+import { Animated, Pressable, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
 
 import { type MonumentSummary, listMonuments } from '@/db/monuments';
 import { listCoverCandidates } from '@/db/series';
 import { totalPoints } from '@/features/game/rarity';
 import { useOpenMonument } from '@/features/monuments/useOpenMonument';
 import { HeaderArt } from '@/features/navigation/HeaderArt';
+import { Stone, useStone } from '@/features/navigation/Stone';
 import { useGroups } from '@/features/progress/useGroups';
 import { formatArrondissement } from '@/lib/format';
 import { RAISED_LOW } from '@/lib/surface';
@@ -105,6 +106,7 @@ export function Collection() {
   const theme = useTheme();
   const router = useRouter();
   const tabBarInsets = useTabBarInsets();
+  const stone = useStone();
   const open = useOpenMonument();
   const { width } = useWindowDimensions();
   const { captures, byMonument } = useCaptures();
@@ -140,7 +142,7 @@ export function Collection() {
       ? 'Votre collection est vide. Approchez-vous d’un monument et capturez-le depuis l’onglet Photo.'
       : 'Aucun lieu ne correspond.';
   return (
-    <SectionList
+    <Animated.SectionList
       sections={sections}
       keyExtractor={(row) => row[0].monument.id}
       contentInsetAdjustmentBehavior="automatic"
@@ -150,9 +152,14 @@ export function Collection() {
       // A pinned header would slide under the translucent navigation bar.
       stickySectionHeadersEnabled={false}
       style={{ backgroundColor: theme.background }}
+      onScroll={stone.onScroll}
+      scrollEventThrottle={16}
       ListHeaderComponent={
-        monuments === null ? null : (
+        monuments === null ? (
+          <Stone offset={stone.offset} />
+        ) : (
           <>
+            <Stone offset={stone.offset} />
             <HeaderArt source={HEADER_ART} title="Collection" focus={0.576} />
             <CatalogueHero
               monuments={monuments}
