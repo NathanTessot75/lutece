@@ -46,7 +46,7 @@ export default function ChallengesScreen() {
         {ranking.available && ranking.username !== null && <WeeklyPodium />}
         {ranking.available && ranking.username === null && (
           <LinkRow
-            icon="list.number"
+            icon="trophy.fill"
             title="Rejoindre le classement"
             onPress={() => router.push('/leaderboard')}
           />

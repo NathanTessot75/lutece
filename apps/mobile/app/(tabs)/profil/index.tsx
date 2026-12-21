@@ -47,7 +47,7 @@ export default function ProfileScreen() {
         <Heading>Vos données</Heading>
         {contribution.available && (
           <LinkRow
-            icon="photo.stack"
+            icon="camera.fill"
             title="Contribuer mes photos"
             detail={contribution.enabled ? 'Activé' : 'Désactivé'}
             onPress={() => router.push('/contribute')}
@@ -61,7 +61,7 @@ export default function ProfileScreen() {
 
         <Heading>À propos</Heading>
         <LinkRow
-          icon="text.book.closed"
+          icon="book.pages.fill"
           title="Crédits et licences"
           onPress={() => router.push('/credits')}
         />
