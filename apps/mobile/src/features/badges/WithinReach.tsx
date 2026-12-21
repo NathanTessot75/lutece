@@ -7,9 +7,11 @@ import { type Theme, useTheme } from '@/lib/theme';
 import { Text } from '@/lib/typography';
 
 import { progressLine } from './BadgeBook';
+import { BadgeIcon } from './BadgeIcon';
 import { useBadgeBook } from './useBadgeBook';
 
 const SHOWN = 3;
+const ICON_SIZE = 52;
 
 function Row({ state, following, theme }: { state: BadgeState; following: boolean; theme: Theme }) {
   const { badge, measure } = state;
@@ -26,9 +28,7 @@ function Row({ state, following, theme }: { state: BadgeState; following: boolea
       accessibilityRole="button"
       accessibilityLabel={`${badge.name}, ${badge.condition} ${status}`}
     >
-      <View style={[styles.icon, { backgroundColor: theme.background }]}>
-        <Text style={styles.emoji}>{badge.icon}</Text>
-      </View>
+      <BadgeIcon badge={badge} size={ICON_SIZE} greyed={false} />
       <View style={styles.text}>
         <View style={styles.titleLine}>
           <Text style={[styles.name, { color: theme.text }]} numberOfLines={1}>
@@ -87,16 +87,6 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.6,
-  },
-  icon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  emoji: {
-    fontSize: 22,
   },
   text: {
     flex: 1,

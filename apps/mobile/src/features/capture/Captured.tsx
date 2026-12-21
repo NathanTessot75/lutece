@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, ZoomIn } from 'react-native-reanimated';
 
+import { BadgeIcon } from '@/features/badges/BadgeIcon';
 import { useBadgeBook } from '@/features/badges/useBadgeBook';
 import { useCaptures } from '@/features/collection/CapturesProvider';
 import { advancesOf, formatProgress, isComplete } from '@/features/game/progress';
@@ -25,6 +26,7 @@ const REWARD_DELAY_MS = 650;
 const PROGRESS_DELAY_MS = 900;
 const BADGES_DELAY_MS = 1150;
 const ACTIONS_DELAY_MS = 1400;
+const BADGE_ICON_SIZE = 56;
 
 type Props = {
   /** With what its story page tells of it, when one is written. */
@@ -171,7 +173,7 @@ export function Captured({ monument, photoFile, points, daily, onContinue }: Pro
           </Text>
           {won.map(({ badge }) => (
             <View key={badge.slug} style={styles.badge}>
-              <Text style={styles.badgeIcon}>{badge.icon}</Text>
+              <BadgeIcon badge={badge} size={BADGE_ICON_SIZE} greyed={false} />
               <View style={styles.advanceText}>
                 <Text style={[styles.advanceLabel, { color: theme.text }]}>{badge.name}</Text>
                 <Text style={[styles.badgeCondition, { color: theme.secondaryText }]}>
@@ -318,9 +320,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-  },
-  badgeIcon: {
-    fontSize: 30,
   },
   badgeCondition: {
     fontSize: 13,

@@ -5,11 +5,13 @@ import { RAISED, TILE_RADIUS } from '@/lib/surface';
 import { type Theme, useTheme } from '@/lib/theme';
 import { Text } from '@/lib/typography';
 
+import { BadgeIcon } from './BadgeIcon';
 import { useBadgeBook } from './useBadgeBook';
 
 const COLUMNS = 3;
 const GAP = 10;
 const SIDE = 16;
+const ICON_SIZE = 76;
 
 /** Where the player is with a badge not won: « 2/10 », « 3/7 jours », or « À gagner ». */
 export function progressLine({ badge, measure }: BadgeState): string {
@@ -41,7 +43,7 @@ export function BadgeTile({
       accessibilityRole="button"
       accessibilityLabel={`${badge.name}, ${won ? status : `à gagner, ${status}`}`}
     >
-      <Text style={[styles.icon, !won && styles.locked]}>{badge.icon}</Text>
+      <BadgeIcon badge={badge} size={ICON_SIZE} greyed={!won} />
       <Text
         style={[styles.name, { color: won ? theme.text : theme.secondaryText }]}
         numberOfLines={2}
@@ -106,8 +108,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     gap: 4,
   },
-  icon: { fontSize: 34 },
-  locked: { opacity: 0.3 },
-  name: { fontSize: 13, fontWeight: '600', textAlign: 'center' },
+  // A little air under the tall drawings, which fill their square to the bottom.
+  name: { fontSize: 13, fontWeight: '600', textAlign: 'center', marginTop: 4 },
   status: { fontSize: 12, textAlign: 'center' },
 });
