@@ -150,7 +150,7 @@ export function buildBadges(groups: Groups): Badge[] {
   const counts: [number, string, string, string, string][] = [
     [1, 'premiere-capture', 'Première capture', 'Capturez votre premier monument.', '🎯'],
     [10, 'flaneur', 'Flâneur', 'Capturez 10 monuments.', '🚶'],
-    [25, 'arpenteur', 'Arpenteur', 'Capturez 25 monuments.', '🧭'],
+    [25, 'arpenteur', 'Promeneur', 'Capturez 25 monuments.', '🧭'],
     [50, 'explorateur', 'Explorateur', 'Capturez 50 monuments.', '🗺️'],
     [100, 'erudit', 'Érudit', 'Capturez 100 monuments.', '📚'],
     [200, 'encyclopediste', 'Encyclopédiste', 'Capturez 200 monuments.', '🏛️'],
@@ -206,7 +206,7 @@ export function buildBadges(groups: Groups): Badge[] {
     {
       slug: 'tour-de-paris',
       family: 'paris',
-      name: 'Tour de Paris',
+      name: '20 sur 20',
       condition: 'Capturez un lieu dans chacun des 20 arrondissements.',
       icon: '🗼',
       measure: atLeast(
@@ -218,7 +218,7 @@ export function buildBadges(groups: Groups): Badge[] {
     {
       slug: 'quartier-conquis',
       family: 'paris',
-      name: 'Quartier conquis',
+      name: 'Terrain connu',
       condition: 'Capturez tous les lieux d’un arrondissement.',
       icon: '🚩',
       measure: whether((played) => {
@@ -297,7 +297,7 @@ export function buildBadges(groups: Groups): Badge[] {
       measure: atLeast(4, (played) => new Set(played.map(({ capturedAt }) => seasonOf(parisDay(capturedAt)))).size),
     },
     ...([
-      [10, 'bon-marcheur', 'Bon marcheur', '👟'],
+      [10, 'bon-marcheur', 'Ça use les souliers', '👟'],
       [42, 'marathonien', 'Marathonien', '🏃'],
     ] as const).map(
       ([goal, slug, name, icon]): Badge => ({
