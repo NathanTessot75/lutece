@@ -1,15 +1,18 @@
 """Cut the watercolours at the top of the pages out of their paper, for the app.
 
 The Collection, the Défis and the Profil each show a watercolour at the top
-right of the page, behind the large title: a monument on a soft wash.
+right of the page, behind the large title: a monument on a soft wash. The
+podium of the leaderboards is dressed with two more, a trophy and a garland.
 `review/header_art.csv` says which sheet of `data/raw/drawings/headers/`
-each page shows, and whether it is turned over, so that the monument faces
-the title. The paper becomes transparent and the picture is trimmed to what
+each picture comes from, whether it is turned over, so that the monument
+faces the title, and whether it lies on a ground. The paper becomes transparent and the picture is trimmed to what
 is left. Unlike a drawing of a place (`drawings`), whose edge is cut, a pixel
 here is as opaque as it is darker than the paper: the wash keeps its soft
-gradients over the background of the app. The picture is then laid on a
-ground of that background, more opaque than the wash and fading out with it,
-so that the stone drawn behind the page does not show through the monument.
+gradients over the background of the app. A picture at the top of a page is
+then laid on a ground of that background, more opaque than the wash and
+fading out with it, so that the stone drawn behind the page does not show
+through the monument; the decor of the podium, which stands on no stone,
+keeps its wash clear.
 
 Run with: uv run python -m lutece_pipeline.header_art
 """
@@ -35,7 +38,7 @@ SOURCE_FOLDER = RAW_DIR / "drawings" / "headers"
 OUTPUT_FOLDER = APP_FOLDER / "assets" / "headers"
 
 PAGE = re.compile(r"^[a-z]+$")
-MIRROR = {"yes": True, "no": False}
+YES_NO = {"yes": True, "no": False}
 
 # The page shows a picture some 190 points high, up to 1,000 pixels across on
 # a phone at three pixels a point.
@@ -59,12 +62,14 @@ GROUND_FADE = 0.03
 
 
 class Header(NamedTuple):
-    # The page, as the app names its picture.
+    # The picture, as the app names it: its page, or its part of the podium.
     page: str
     # Where the sheet is, from the folder of the headers.
     file: str
     # Turned over, left for right.
     mirror: bool
+    # Laid on a ground of the app's background, against the stone.
+    ground: bool
 
 
 def read_headers(path: Path) -> list[Header]:
@@ -80,10 +85,13 @@ def read_headers(path: Path) -> list[Header]:
                 raise ValueError(f"{where}: {page} has two pictures")
             if not row["file"].strip():
                 raise ValueError(f"{where}: {page} names no file")
-            mirror = row["mirror"].strip()
-            if mirror not in MIRROR:
-                raise ValueError(f"{where}: mirror is {mirror!r}, not yes or no")
-            found.append(Header(page, row["file"].strip(), MIRROR[mirror]))
+            mirror, ground = row["mirror"].strip(), row["ground"].strip()
+            for name, value in (("mirror", mirror), ("ground", ground)):
+                if value not in YES_NO:
+                    raise ValueError(f"{where}: {name} is {value!r}, not yes or no")
+            found.append(
+                Header(page, row["file"].strip(), YES_NO[mirror], YES_NO[ground])
+            )
     return found
 
 
@@ -133,11 +141,15 @@ def on_ground(picture: Image.Image) -> Image.Image:
     return Image.fromarray(rgba, "RGBA")
 
 
-def cut_file(source: Path, target: Path, mirror: bool) -> tuple[int, int]:
+def cut_file(
+    source: Path, target: Path, mirror: bool, ground: bool = True
+) -> tuple[int, int]:
     """Cut one sheet into the WebP the app carries, and give its size."""
     with Image.open(source) as sheet:
         turned = ImageOps.mirror(sheet) if mirror else sheet
-        picture = on_ground(to_longest(cut_out(turned), LONGEST_SIDE))
+        picture = to_longest(cut_out(turned), LONGEST_SIDE)
+        if ground:
+            picture = on_ground(picture)
     picture.save(target, "WEBP", quality=WEBP_QUALITY, method=6)
     return picture.size
 
@@ -156,7 +168,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if not source.exists():
             raise FileNotFoundError(f"{header.page}: no {source}")
         target = OUTPUT_FOLDER / f"{header.page}.webp"
-        width, height = cut_file(source, target, header.mirror)
+        width, height = cut_file(source, target, header.mirror, header.ground)
         logger.info(
             "%s: %d×%d%s, %d KB",
             header.page,

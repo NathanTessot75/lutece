@@ -7,6 +7,7 @@ import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { countMonuments } from '@/db/monuments';
 import { useCaptures } from '@/features/collection/CapturesProvider';
 import { totalPoints } from '@/features/game/rarity';
+import { Avatar } from '@/features/ranking/Avatar';
 import { useRanking } from '@/features/ranking/RankingProvider';
 import { PseudonymRefused, pseudonymProblem } from '@/features/ranking/send';
 import { formatCount } from '@/lib/format';
@@ -16,10 +17,12 @@ import { Text, fonts } from '@/lib/typography';
 
 type Rename = (username: string) => Promise<void>;
 
+const AVATAR_SIZE = 84;
+
 /** Ask for a new pseudonym, the current one written in; asked again after a refusal. */
 function askPseudonym(current: string, rename: Rename) {
   Alert.prompt(
-    'Changer de pseudonyme',
+    'Changer de nom',
     'Il apparaît dans les classements.',
     [
       { text: 'Annuler', style: 'cancel' },
@@ -32,19 +35,19 @@ function askPseudonym(current: string, rename: Rename) {
           }
           const refused = pseudonymProblem(username);
           if (refused !== null) {
-            Alert.alert('Pseudonyme refusé', refused, [
+            Alert.alert('Nom refusé', refused, [
               { text: 'OK', onPress: () => askPseudonym(username, rename) },
             ]);
             return;
           }
           rename(username).catch((error: unknown) => {
             if (error instanceof PseudonymRefused) {
-              Alert.alert('Pseudonyme refusé', error.message, [
+              Alert.alert('Nom refusé', error.message, [
                 { text: 'OK', onPress: () => askPseudonym(username, rename) },
               ]);
             } else {
               Alert.alert(
-                'Pseudonyme inchangé',
+                'Nom inchangé',
                 'Impossible de le changer pour l’instant (pas de réseau ?).',
               );
             }
@@ -110,20 +113,24 @@ export function PlayerCard() {
   return (
     <View style={[styles.card, { backgroundColor: theme.surface }]}>
       <View style={styles.who}>
-        <View style={[styles.avatar, { backgroundColor: theme.accent }]}>
-          {ranking.username === null ? (
+        {/* The picture, the drawing of a place: touched, the drawings to choose from. */}
+        <Pressable
+          style={({ pressed }) => pressed && styles.pressed}
+          onPress={() => router.push('/avatar')}
+          accessibilityRole="button"
+          accessibilityLabel="Changer de photo de profil"
+        >
+          <Avatar place={ranking.avatar} name={name} size={AVATAR_SIZE} theme={theme} />
+          <View style={[styles.edit, { backgroundColor: theme.accent, borderColor: theme.surface }]}>
             <SymbolView
-              name="building.columns.fill"
-              size={34}
+              name="pencil"
+              size={12}
+              weight="bold"
               tintColor={theme.onAccent}
               type="monochrome"
             />
-          ) : (
-            <Text style={[styles.initial, { color: theme.onAccent }]}>
-              {ranking.username.charAt(0).toLocaleUpperCase('fr')}
-            </Text>
-          )}
-        </View>
+          </View>
+        </Pressable>
         {/* The pseudonym, and under it the two figures side by side. */}
         <View style={styles.side}>
           <Text style={[styles.name, { color: theme.text }]} numberOfLines={1}>
@@ -169,7 +176,7 @@ export function PlayerCard() {
           accessibilityRole="button"
         >
           <Text style={[styles.chooseLabel, { color: theme.accent }]}>
-            {ranking.username === null ? 'Choisir un pseudonyme' : 'Changer de pseudonyme'}
+            {ranking.username === null ? 'Choisir un nom' : 'Changer de nom'}
           </Text>
           <SymbolView
             name="chevron.right"
@@ -232,17 +239,16 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 13,
   },
-  avatar: {
-    width: 84,
-    height: 84,
-    borderRadius: 42,
+  edit: {
+    position: 'absolute',
+    right: 0,
+    bottom: 0,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  initial: {
-    fontFamily: fonts.title,
-    fontSize: 38,
-    lineHeight: 46,
   },
   name: {
     fontFamily: fonts.title,

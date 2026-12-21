@@ -6,7 +6,7 @@ from PIL import Image
 
 from lutece_pipeline import header_art
 
-HEADER = "page,file,mirror\n"
+HEADER = "page,file,mirror,ground\n"
 PAPER = (248, 247, 241)
 WASH = (232, 212, 182)
 INK = (40, 60, 110)
@@ -26,23 +26,27 @@ def sheet_with_a_wash() -> Image.Image:
 def test_pages_are_read_with_their_sheets(tmp_path: Path) -> None:
     path = tmp_path / "header_art.csv"
     path.write_text(
-        HEADER + "collection, collection.jpg ,no\ndefis,defis.jpg,yes\n",
+        HEADER
+        + "collection, collection.jpg ,no,yes\ndefis,defis.jpg,yes,yes\n"
+        + "trophee,trophee.jpg,no,no\n",
         encoding="utf-8",
     )
 
     assert header_art.read_headers(path) == [
-        header_art.Header("collection", "collection.jpg", False),
-        header_art.Header("defis", "defis.jpg", True),
+        header_art.Header("collection", "collection.jpg", False, True),
+        header_art.Header("defis", "defis.jpg", True, True),
+        header_art.Header("trophee", "trophee.jpg", False, False),
     ]
 
 
 @pytest.mark.parametrize(
     ("rows", "message"),
     [
-        ("Défis,defis.jpg,no\n", "not the name of a page"),
-        ("defis,a.jpg,no\ndefis,b.jpg,no\n", "two pictures"),
-        ("defis,,no\n", "names no file"),
-        ("defis,defis.jpg,oui\n", "not yes or no"),
+        ("Défis,defis.jpg,no,yes\n", "not the name of a page"),
+        ("defis,a.jpg,no,yes\ndefis,b.jpg,no,yes\n", "two pictures"),
+        ("defis,,no,yes\n", "names no file"),
+        ("defis,defis.jpg,oui,yes\n", "mirror is 'oui'"),
+        ("defis,defis.jpg,no,non\n", "ground is 'non'"),
     ],
 )
 def test_a_wrong_review_is_refused(tmp_path: Path, rows: str, message: str) -> None:
@@ -122,3 +126,19 @@ def test_the_picture_lies_on_a_ground_of_the_page() -> None:
         )
         now = alpha[y, x] * colour[y, x] + (1 - alpha[y, x]) * ground
         assert np.abs(now - then).max() <= 2
+
+
+def test_the_decor_of_the_podium_keeps_its_wash_clear(tmp_path: Path) -> None:
+    source = tmp_path / "trophee.jpg"
+    sheet_with_a_wash().save(source, quality=95)
+    clear, laid = tmp_path / "clear.webp", tmp_path / "laid.webp"
+
+    header_art.cut_file(source, clear, mirror=False, ground=False)
+    header_art.cut_file(source, laid, mirror=False, ground=True)
+
+    # Without a ground, the wash stays as transparent as it was painted.
+    def wash_alpha(path: Path) -> float:
+        return float(np.asarray(Image.open(path).getchannel("A"))[90, 200]) / 255
+
+    assert wash_alpha(clear) < 0.4
+    assert wash_alpha(laid) > 0.7

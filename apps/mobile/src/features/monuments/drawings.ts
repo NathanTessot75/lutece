@@ -10,3 +10,6 @@ import { DRAWING_FILES } from './drawingFiles';
 export function drawingOf(placeId: string): ImageSourcePropType | null {
   return DRAWING_FILES[placeId] ?? null;
 }
+
+/** The places that have a drawing, always in the same order. */
+export const DRAWN_PLACES: readonly string[] = Object.keys(DRAWING_FILES).sort();

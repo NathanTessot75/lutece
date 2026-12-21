@@ -1,4 +1,7 @@
-page,file,mirror
-collection,collection.jpg,no
-defis,defis.jpg,yes
-profil,profil.jpg,yes
+page,file,mirror,ground
+collection,collection.jpg,no,yes
+defis,defis.jpg,yes,yes
+profil,profil.jpg,yes,yes
+trophee,trophee.jpg,no,no
+guirlande,guirlande.jpg,no,no
+podium,podium.jpg,no,no

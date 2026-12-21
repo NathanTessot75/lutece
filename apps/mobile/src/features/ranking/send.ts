@@ -24,24 +24,32 @@ export type Standing = {
   points: number;
   captures: number;
   isMe: boolean;
+  /** The place whose drawing is the player's picture; none if they have not one. */
+  avatar: string | null;
 };
 
-/** Join the leaderboards under a pseudonym, or change it. */
 /** Why the server would refuse a pseudonym, before asking it; none if it may take it. */
 export function pseudonymProblem(username: string): string | null {
   return username.length < 3 || username.length > 20
-    ? 'Un pseudonyme a de 3 à 20 caractères.'
+    ? 'Votre nom doit compter de 3 à 20 caractères.'
     : null;
 }
 
-export async function joinLeaderboards(client: SupabaseClient, username: string): Promise<void> {
+/** Join the leaderboards under a pseudonym, or change it; with a picture when joining. */
+export async function joinLeaderboards(
+  client: SupabaseClient,
+  username: string,
+  avatar: string | null = null,
+): Promise<void> {
   const id = await signedInPlayer(client);
-  const { error } = await client.from('profiles').upsert({ id, username });
+  const { error } = await client
+    .from('profiles')
+    .upsert(avatar === null ? { id, username } : { id, username, avatar });
   if (error?.code === TAKEN) {
-    throw new PseudonymRefused('Ce pseudonyme est déjà pris.');
+    throw new PseudonymRefused('Ce nom est déjà pris.');
   }
   if (error?.code === NOT_A_PSEUDONYM) {
-    throw new PseudonymRefused('Un pseudonyme a de 3 à 20 caractères.');
+    throw new PseudonymRefused('Votre nom doit compter de 3 à 20 caractères.');
   }
   if (error) {
     throw error;
@@ -49,16 +57,23 @@ export async function joinLeaderboards(client: SupabaseClient, username: string)
 }
 
 /**
- * Send every capture that the leaderboards have not received yet, the oldest
- * first. Stops at the first failure, or when the player leaves: the rest
- * waits for the next attempt.
+ * Send the player's picture, then every capture that the leaderboards have
+ * not received yet, the oldest first. Stops at the first failure, or when the
+ * player leaves: the rest waits for the next attempt.
  */
 export async function sendRankings(
   client: SupabaseClient,
   db: SQLiteDatabase,
   keepGoing: () => boolean,
+  avatar: string | null = null,
 ): Promise<void> {
   const id = await signedInPlayer(client);
+  // The picture is sent at each round, so that a change made offline arrives.
+  // A server that does not know it (an older server, a place it lacks) keeps
+  // the one it has: the captures go all the same.
+  if (avatar !== null) {
+    await client.from('profiles').update({ avatar }).eq('id', id);
+  }
   // The server draws the place of the day from the seed of the player: it
   // receives it once, before the captures it counts. A server that does not
   // know the daily challenge yet answers with an error, which changes nothing.
@@ -110,6 +125,7 @@ type StandingRow = {
   points: number;
   captures: number;
   is_me: boolean;
+  avatar?: string | null;
 };
 
 /** What a leaderboard counts: the captures since Monday midnight in Paris, or all. */
@@ -140,5 +156,6 @@ export async function fetchLeaderboard(
     points: Number(row.points),
     captures: Number(row.captures),
     isMe: row.is_me,
+    avatar: row.avatar ?? null,
   }));
 }

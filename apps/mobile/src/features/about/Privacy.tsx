@@ -20,8 +20,8 @@ export function Privacy() {
       contentContainerStyle={styles.content}
     >
       <Lead>
-        Lutèce se joue sans compte. Par défaut, tout reste sur votre téléphone : rien ne part tant
-        que vous ne rejoignez pas les classements ou ne contribuez pas vos photos.
+        Lutèce se joue sans compte. Votre collection et vos photos restent sur votre téléphone ;
+        seules vos captures partent, pour les classements, que vous pouvez quitter.
       </Lead>
 
       <Part title="Sur votre téléphone">
@@ -48,18 +48,20 @@ export function Privacy() {
       </Part>
 
       {ranking.available && (
-        <Part title="Les classements, si vous les rejoignez">
+        <Part title="Les classements">
           <Paragraph>
-            Partent votre pseudonyme et, pour chaque capture, le monument, l’heure, votre position
+            Vous y êtes dès le premier lancement, sous un nom et une photo de profil tirés au
+            hasard, que vous changez dans Profil. Partent votre nom, le lieu dont le dessin
+            est votre photo de profil et, pour chaque capture, le monument, l’heure, votre position
             et ce que Lutèce a mesuré, pour vérifier que vous étiez sur place ; et un nombre tiré au
-            hasard qui choisit votre lieu du jour. Les autres joueurs ne voient que votre
-            pseudonyme, vos points et votre nombre de captures. Quitter les classements efface tout
-            cela du serveur.
+            hasard qui choisit votre lieu du jour. Les autres joueurs ne voient que votre nom,
+            votre photo de profil et vos points. Quitter les classements efface tout
+            cela du serveur, et Lutèce ne vous y remet pas.
           </Paragraph>
           <SourceRow
             source={{
               name: 'Classements',
-              what: 'Rejoindre, voir où en sont vos captures, ou quitter.',
+              what: 'Voir où en sont vos captures, quitter, ou revenir.',
             }}
             onPress={() => router.push('/leaderboard')}
           />
