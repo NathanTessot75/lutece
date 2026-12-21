@@ -65,6 +65,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
     paddingHorizontal: 32,
+    // Over the list, which reaches up under it to leave room for the shadows
+    // of its tiles: otherwise the list takes the touches meant for « Tout voir ».
+    zIndex: 1,
   },
   pressed: {
     opacity: 0.6,
