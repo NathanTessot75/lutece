@@ -9,6 +9,14 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import Animated, {
+  type SharedValue,
+  interpolateColor,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from 'react-native-reanimated';
+
 import { formatPoints } from '@/features/game/rarity';
 import { supabase } from '@/lib/supabase';
 import { RAISED, RAISED_LOW, TILE_RADIUS } from '@/lib/surface';
@@ -32,7 +40,35 @@ const PERIODS: { value: Period; label: string }[] = [
   { value: 'all', label: 'Général' },
 ];
 
-/** The week or all time, as two halves of a pill. */
+// The spring of the tab bar's selection, so that both move alike; held from
+// going past its half, which would take it out of the pill.
+const SLIDE = { damping: 18, stiffness: 240, mass: 0.9, overshootClamping: true };
+// Between the edge of the pill and its cursor.
+const PERIODS_INSET = 3;
+
+/** A period's name, in the colour of the cursor as it comes over it, or of the pill once it leaves. */
+function PeriodLabel({
+  label,
+  place,
+  at,
+  theme,
+}: {
+  label: string;
+  place: number;
+  at: SharedValue<number>;
+  theme: Theme;
+}) {
+  const colour = useAnimatedStyle(() => ({
+    color: interpolateColor(
+      Math.min(Math.abs(at.get() - place), 1),
+      [0, 1],
+      [theme.onAccent, theme.text],
+    ),
+  }));
+  return <Animated.Text style={[styles.periodLabel, colour]}>{label}</Animated.Text>;
+}
+
+/** The week or all time, as two halves of a pill; the cursor slides to the one chosen. */
 function PeriodSwitch({
   period,
   onChange,
@@ -42,24 +78,37 @@ function PeriodSwitch({
   onChange: (period: Period) => void;
   theme: Theme;
 }) {
+  const [width, setWidth] = useState(0);
+  const slot = width > 0 ? (width - 2 * PERIODS_INSET) / PERIODS.length : 0;
+  const chosen = PERIODS.findIndex(({ value }) => value === period);
+  // Where the cursor stands, counted in periods from the first.
+  const at = useSharedValue(chosen);
+  useEffect(() => {
+    at.set(withSpring(chosen, SLIDE));
+  }, [chosen, at]);
+  const cursor = useAnimatedStyle(() => ({ transform: [{ translateX: at.get() * slot }] }));
+
   return (
-    <View style={[styles.periods, { backgroundColor: theme.surface }]}>
-      {PERIODS.map(({ value, label }) => {
-        const chosen = value === period;
-        return (
-          <Pressable
-            key={value}
-            style={[styles.period, chosen && { backgroundColor: theme.accent }]}
-            onPress={() => onChange(value)}
-            accessibilityRole="button"
-            accessibilityState={{ selected: chosen }}
-          >
-            <Text style={[styles.periodLabel, { color: chosen ? theme.onAccent : theme.text }]}>
-              {label}
-            </Text>
-          </Pressable>
-        );
-      })}
+    <View
+      style={[styles.periods, { backgroundColor: theme.surface }]}
+      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+    >
+      {slot > 0 && (
+        <Animated.View
+          style={[styles.periodCursor, { width: slot, backgroundColor: theme.accent }, cursor]}
+        />
+      )}
+      {PERIODS.map(({ value, label }, place) => (
+        <Pressable
+          key={value}
+          style={styles.period}
+          onPress={() => onChange(value)}
+          accessibilityRole="button"
+          accessibilityState={{ selected: value === period }}
+        >
+          <PeriodLabel label={label} place={place} at={at} theme={theme} />
+        </Pressable>
+      ))}
     </View>
   );
 }
@@ -388,11 +437,18 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     marginTop: 12,
     borderRadius: 999,
-    padding: 3,
+    padding: PERIODS_INSET,
     ...RAISED_LOW,
   },
+  periodCursor: {
+    position: 'absolute',
+    top: PERIODS_INSET,
+    bottom: PERIODS_INSET,
+    left: PERIODS_INSET,
+    borderRadius: 999,
+  },
   period: { flex: 1, alignItems: 'center', borderRadius: 999, paddingVertical: 8 },
-  periodLabel: { fontSize: 15, fontWeight: '600' },
+  periodLabel: { fontSize: 15, fontFamily: fonts.semibold },
   scopes: { paddingHorizontal: 16, paddingVertical: 12, gap: 8 },
   scope: { borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7, ...RAISED_LOW },
   scopeLabel: { fontSize: 15, fontWeight: '600' },
