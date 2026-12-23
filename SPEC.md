@@ -238,7 +238,7 @@ Row Level Security activée partout : un utilisateur ne lit/écrit que ses propr
 ### 5.4 Fiches histoire
 
 - Sources prioritaires : notice Mérimée (faits datés et vérifiables), article Wikipedia FR, autres sources ouvertes.
-- Format : `summary_fr` (2–3 phrases, affiché à la capture) + `story_fr` (fiche longue, 150–400 mots) + bloc **« Le saviez‑vous ? »** + **sources citées**.
+- Format (décision du 23 décembre 2026 ; la fiche était d'abord un long texte « Histoire » et un bloc « Le saviez‑vous ? ») : 3 à 6 **anecdotes** courtes (un titre, 45 mots au plus), dont trois portent une question du **quiz**, + une accroche (gardée dans les données, plus affichée) + **sources citées**. Les anecdotes du quiz restent verrouillées sur la fiche tant qu'il n'est pas joué.
 - Rédaction assistée par LLM **dans le pipeline, hors ligne** (jamais dans l'app) : le modèle reformule uniquement à partir des sources fournies, puis **relecture humaine** pour les monuments publiés. Stocker les sources pour chaque fiche.
 - Les textes dérivés de Wikipedia sont sous **CC BY‑SA** : attribution obligatoire et partage à l'identique de ces textes ; afficher les crédits dans chaque fiche.
 - Les monuments sans texte suffisant reçoivent une fiche minimale (nom, date, architecte, protection) marquée « à enrichir ».

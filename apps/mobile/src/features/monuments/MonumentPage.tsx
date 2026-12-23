@@ -14,6 +14,7 @@ import { type Theme, useTheme } from '@/lib/theme';
 import { useGroups } from '@/features/progress/useGroups';
 import { Text, fonts } from '@/lib/typography';
 
+import { Anecdotes } from './Anecdotes';
 import { drawingOf } from './drawings';
 import { Plate } from './Plate';
 
@@ -50,12 +51,17 @@ function listFacts(monument: MonumentDetails): Fact[] {
 }
 
 function listSources(monument: MonumentDetails): Source[] {
-  const sources: Source[] = [];
-  if (monument.wikipedia) {
+  // First what the anecdotes were written from, with the licence of each.
+  const sources: Source[] = monument.storySources.map(({ label, url, licence }) => ({
+    label: `${label} (${licence})`,
+    url,
+  }));
+  const cites = (site: string) => sources.some((source) => source.url.includes(site));
+  if (monument.wikipedia && !cites('wikipedia.org')) {
     const page = encodeURIComponent(monument.wikipedia.replaceAll(' ', '_'));
     sources.push({ label: 'Wikipédia', url: `https://fr.wikipedia.org/wiki/${page}` });
   }
-  if (monument.merimeeId) {
+  if (monument.merimeeId && !cites('pop.culture.gouv.fr')) {
     sources.push({
       label: 'Notice Mérimée (ministère de la Culture)',
       url: `https://pop.culture.gouv.fr/notice/merimee/${monument.merimeeId}`,
@@ -116,15 +122,11 @@ function describeCaveat(monument: MonumentDetails): string | null {
   return null;
 }
 
-/** Where the story comes from, and whether a person has read it. */
+/** Who wrote the anecdotes, and under which licence. */
 function describeCredit(monument: MonumentDetails): string {
-  const fromWikipedia = monument.storySources.some((source) => source.licence.startsWith('CC BY-SA'));
-  const parts = ['Texte rédigé avec l’aide d’une IA à partir des sources ci-dessous'];
-  if (fromWikipedia) {
-    parts.push('et diffusé sous la même licence CC BY-SA 4.0');
-  }
-  const credit = `${parts.join(', ')}.`;
-  return monument.storyReviewed ? credit : `${credit} Pas encore relu.`;
+  const written = 'Anecdotes rédigées avec l’aide d’une IA à partir de ces sources';
+  // What is drawn from Wikipedia keeps its licence (SPEC §5.4).
+  return monument.wikipedia !== null ? `${written}, et diffusées sous licence CC BY-SA 4.0.` : `${written}.`;
 }
 
 function Section({ title, theme }: { title: string; theme: Theme }) {
@@ -139,8 +141,8 @@ type Props = {
 
 /**
  * The page of a monument, to make one want to read it: its plate, its name
- * and its place, then what is surprising about it, its story, the facts, the
- * progress it brings and the sources.
+ * and its place, then what is surprising about it, the facts, the progress it
+ * brings and the sources.
  */
 export function MonumentPage({ monument, capture }: Props) {
   const theme = useTheme();
@@ -183,50 +185,14 @@ export function MonumentPage({ monument, capture }: Props) {
         )}
       </View>
 
-      {monument.didYouKnow !== null && (
-        <>
-          <Section title="Le saviez-vous ?" theme={theme} />
-          <View
-            style={[
-              styles.group,
-              styles.story,
-              styles.surprise,
-              { backgroundColor: theme.surface, borderColor: theme.captured },
-            ]}
-          >
-            <Text style={[styles.paragraph, { color: theme.text }]}>{monument.didYouKnow}</Text>
-          </View>
-        </>
-      )}
-
-      <Section title="Histoire" theme={theme} />
-      {monument.story === null ? (
+      <Section title="Anecdotes" theme={theme} />
+      {monument.anecdotes.length > 0 ? (
+        <Anecdotes monument={monument} capture={capture} />
+      ) : (
         <View style={[styles.group, { backgroundColor: theme.surface }]}>
           <Text style={[styles.note, { color: theme.secondaryText }]}>
-            Fiche à enrichir : l’histoire de ce lieu n’est pas encore rédigée.
+            Les anecdotes de ce lieu ne sont pas encore écrites.
           </Text>
-        </View>
-      ) : (
-        <View style={[styles.group, styles.story, { backgroundColor: theme.surface }]}>
-          {monument.story.split(/\n\s*\n/).map((paragraph) => (
-            <Text key={paragraph} style={[styles.paragraph, { color: theme.text }]}>
-              {paragraph}
-            </Text>
-          ))}
-          <Text style={[styles.credit, { color: theme.secondaryText }]}>
-            {describeCredit(monument)}
-          </Text>
-          {monument.storySources.map((source) => (
-            <Pressable
-              key={source.url}
-              onPress={() => void Linking.openURL(source.url)}
-              accessibilityRole="link"
-            >
-              <Text style={[styles.credit, { color: theme.accent }]}>
-                {source.label} ({source.licence})
-              </Text>
-            </Pressable>
-          ))}
         </View>
       )}
 
@@ -299,6 +265,11 @@ export function MonumentPage({ monument, capture }: Props) {
           </Pressable>
         ))}
       </View>
+      {monument.anecdotes.length > 0 && (
+        <Text style={[styles.credit, { color: theme.secondaryText }]}>
+          {describeCredit(monument)}
+        </Text>
+      )}
     </ScrollView>
   );
 }
@@ -374,21 +345,11 @@ const styles = StyleSheet.create({
   value: {
     fontSize: 16,
   },
-  story: {
-    paddingVertical: 12,
-    gap: 12,
-  },
-  paragraph: {
-    fontSize: 16,
-    lineHeight: 23,
-  },
-  // What is surprising about the place, framed in the green of a capture.
-  surprise: {
-    borderWidth: 1.5,
-  },
   credit: {
     fontSize: 13,
     lineHeight: 18,
+    paddingHorizontal: 16,
+    paddingTop: 10,
   },
   note: {
     fontSize: 15,

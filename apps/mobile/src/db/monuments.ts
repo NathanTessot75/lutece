@@ -20,7 +20,7 @@ export type MonumentSummary = {
 
 export type Visibility = 'visible' | 'non_visible' | 'inconnu';
 
-/** A source of a story page, with what its licence asks to show. */
+/** A source of the anecdotes, with what its licence asks to show. */
 export type StorySource = {
   label: string;
   url: string;
@@ -55,13 +55,8 @@ export type MonumentDetails = MonumentSummary & {
   /** « classé » or « inscrit »; none for a place that is not protected. */
   protection: string | null;
   visibility: Visibility;
-  /** The story page, drafted from its sources (SPEC §5.4); none until one is written. */
-  summary: string | null;
-  story: string | null;
-  didYouKnow: string | null;
+  /** What the anecdotes were written from (SPEC §5.4). */
   storySources: StorySource[];
-  /** Whether a person has read the story page. */
-  storyReviewed: boolean;
   anecdotes: Anecdote[];
 };
 
@@ -112,8 +107,6 @@ export type CapturableMonument = MonumentSummary & {
   reachM: number;
   /** Its outline, as the GeoJSON multipolygon that the pipeline wrote. */
   footprint: string;
-  /** What the capture tells of it, when its story page is written. */
-  summary: string | null;
 };
 
 export type Bounds = {
@@ -178,11 +171,7 @@ const DETAILS = `
     wikipedia,
     protection,
     visibility,
-    summary_fr as summary,
-    story_fr as story,
-    did_you_know_fr as didYouKnow,
     story_sources as storySources,
-    story_reviewed as storyReviewed,
     anecdotes
   from monuments
   where id = $id
@@ -202,8 +191,7 @@ const CAPTURABLE_AROUND = `
     id, title, arrondissement, category, century, readiness,
     rarity_tier as rarityTier,
     capture_reach_m as reachM,
-    footprint,
-    summary_fr as summary
+    footprint
   from monuments
   where readiness <> 'not_ready'
     and $lat between min_lat - (max(capture_reach_m, $leastReach) + $margin) / $metresPerLat
@@ -217,12 +205,11 @@ const METRES_PER_DEGREE = 111_195;
 // The bundle writes the architects as a JSON array.
 type DetailsRow = Omit<
   MonumentDetails,
-  'architects' | 'storySources' | 'storyReviewed' | 'anecdotes'
+  'architects' | 'storySources' | 'anecdotes'
 > & {
   anecdotes: string | null;
   architects: string;
   storySources: string | null;
-  storyReviewed: number | null;
 };
 
 type CellRow = MonumentPlace & {
@@ -315,7 +302,6 @@ export async function getMonument(db: SQLiteDatabase, id: string): Promise<Monum
       ...row,
       architects: JSON.parse(row.architects) as string[],
       storySources: row.storySources ? (JSON.parse(row.storySources) as StorySource[]) : [],
-      storyReviewed: row.storyReviewed === 1,
       anecdotes: row.anecdotes ? (JSON.parse(row.anecdotes) as Anecdote[]) : [],
     }
   );
