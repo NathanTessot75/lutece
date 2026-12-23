@@ -67,13 +67,15 @@ type FigureProps = {
   outOf?: number;
   label: string;
   theme: Theme;
+  /** The colour of the icon, the accent unless said otherwise. */
+  tint?: string;
 };
 
-function Figure({ icon, value, outOf, label, theme }: FigureProps) {
+function Figure({ icon, value, outOf, label, theme, tint }: FigureProps) {
   return (
     <View style={styles.figure}>
       <View style={styles.figureLine}>
-        <SymbolView name={icon} size={24} tintColor={theme.accent} type="monochrome" />
+        <SymbolView name={icon} size={24} tintColor={tint ?? theme.accent} type="monochrome" />
         <Text
           style={[styles.value, { color: theme.text }]}
           numberOfLines={1}
@@ -124,7 +126,7 @@ export function PlayerCard() {
           <View style={[styles.edit, { backgroundColor: theme.accent, borderColor: theme.surface }]}>
             <SymbolView
               name="pencil"
-              size={12}
+              size={15}
               weight="bold"
               tintColor={theme.onAccent}
               type="monochrome"
@@ -137,7 +139,14 @@ export function PlayerCard() {
             {name}
           </Text>
           <View style={styles.figures}>
-            <Figure icon="star.fill" value={totalPoints(captures)} label="Points" theme={theme} />
+            {/* Gilded like the points of the collection. */}
+            <Figure
+              icon="star.fill"
+              value={totalPoints(captures)}
+              label="Points"
+              theme={theme}
+              tint={theme.gold}
+            />
             <Pressable
               style={({ pressed }) => [styles.pressable, pressed && styles.pressed]}
               onPress={() => router.navigate('/collection')}
@@ -243,9 +252,9 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: 0,
     bottom: 0,
-    width: 26,
-    height: 26,
-    borderRadius: 13,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
