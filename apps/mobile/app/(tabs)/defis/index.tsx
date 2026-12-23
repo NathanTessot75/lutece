@@ -6,6 +6,7 @@ import { DailyCard } from '@/features/challenges/DailyCard';
 import { NearbyCard } from '@/features/challenges/NearbyCard';
 import { HeaderArt } from '@/features/navigation/HeaderArt';
 import { LinkRow } from '@/features/navigation/LinkRow';
+import { PageScroll } from '@/features/navigation/Pager';
 import { Stone, useStone } from '@/features/navigation/Stone';
 import { SectionHeading } from '@/features/navigation/SectionHeading';
 import { useRanking } from '@/features/ranking/RankingProvider';
@@ -30,30 +31,32 @@ export default function ChallengesScreen() {
   return (
     <>
       <Stack.Screen options={{ title: 'Défis', headerLargeTitle: true }} />
-      <Animated.ScrollView
-        style={{ backgroundColor: theme.background }}
-        contentContainerStyle={styles.content}
-        contentInsetAdjustmentBehavior="automatic"
-        {...tabBarInsets}
-        onScroll={stone.onScroll}
-        scrollEventThrottle={16}
-      >
-        <Stone offset={stone.offset} />
-        {/* Smaller and higher than elsewhere: the statue stands whole above the first card. */}
-        <HeaderArt source={HEADER_ART} title="Défis" focus={0.55} height={176} foot={16} />
-        <DailyCard />
-        {ranking.available && <SectionHeading>Classement</SectionHeading>}
-        {ranking.available && ranking.username !== null && <WeeklyPodium />}
-        {ranking.available && ranking.username === null && (
-          <LinkRow
-            icon="trophy.fill"
-            title="Rejoindre le classement"
-            onPress={() => router.push('/leaderboard')}
-          />
-        )}
-        <WithinReach />
-        <NearbyCard />
-      </Animated.ScrollView>
+      <PageScroll>
+        <Animated.ScrollView
+          style={{ backgroundColor: theme.background }}
+          contentContainerStyle={styles.content}
+          contentInsetAdjustmentBehavior="automatic"
+          {...tabBarInsets}
+          onScroll={stone.onScroll}
+          scrollEventThrottle={16}
+        >
+          <Stone offset={stone.offset} />
+          {/* Smaller and higher than elsewhere: the statue stands whole above the first card. */}
+          <HeaderArt source={HEADER_ART} title="Défis" focus={0.55} height={176} foot={16} />
+          <DailyCard />
+          {ranking.available && <SectionHeading>Classement</SectionHeading>}
+          {ranking.available && ranking.username !== null && <WeeklyPodium />}
+          {ranking.available && ranking.username === null && (
+            <LinkRow
+              icon="trophy.fill"
+              title="Rejoindre le classement"
+              onPress={() => router.push('/leaderboard')}
+            />
+          )}
+          <WithinReach />
+          <NearbyCard />
+        </Animated.ScrollView>
+      </PageScroll>
     </>
   );
 }

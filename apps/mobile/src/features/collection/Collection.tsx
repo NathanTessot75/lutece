@@ -18,6 +18,7 @@ import { listCoverCandidates } from '@/db/series';
 import { totalPoints } from '@/features/game/rarity';
 import { useOpenMonument } from '@/features/monuments/useOpenMonument';
 import { HeaderArt } from '@/features/navigation/HeaderArt';
+import { PageScroll } from '@/features/navigation/Pager';
 import { Stone, useStone } from '@/features/navigation/Stone';
 import { useGroups } from '@/features/progress/useGroups';
 import { RAISED_LOW } from '@/lib/surface';
@@ -190,66 +191,68 @@ export function Collection() {
       ? 'Votre collection est vide. Approchez-vous d’un monument et capturez-le depuis l’onglet Photo.'
       : 'Aucun lieu ne correspond.';
   return (
-    <Animated.SectionList
-      ref={list}
-      sections={sections}
-      keyExtractor={(row) => row[0].monument.id}
-      contentInsetAdjustmentBehavior="automatic"
-      {...tabBarInsets}
-      keyboardDismissMode="on-drag"
-      keyboardShouldPersistTaps="handled"
-      // A pinned header would slide under the translucent navigation bar.
-      stickySectionHeadersEnabled={false}
-      style={{ backgroundColor: theme.background }}
-      onScroll={stone.onScroll}
-      scrollEventThrottle={16}
-      ListHeaderComponent={
-        monuments === null ? (
-          <Stone offset={stone.offset} />
-        ) : (
-          <>
+    <PageScroll>
+      <Animated.SectionList
+        ref={list}
+        sections={sections}
+        keyExtractor={(row) => row[0].monument.id}
+        contentInsetAdjustmentBehavior="automatic"
+        {...tabBarInsets}
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
+        // A pinned header would slide under the translucent navigation bar.
+        stickySectionHeadersEnabled={false}
+        style={{ backgroundColor: theme.background }}
+        onScroll={stone.onScroll}
+        scrollEventThrottle={16}
+        ListHeaderComponent={
+          monuments === null ? (
             <Stone offset={stone.offset} />
-            <HeaderArt source={HEADER_ART} title="Collection" focus={0.576} />
-            <CatalogueHero
-              monuments={monuments}
-              captured={byMonument}
-              points={totalPoints(captures)}
-              theme={theme}
-            />
-            {groups !== null && (
-              <SeriesStrip
-                series={groups.series}
-                covers={covers}
+          ) : (
+            <>
+              <Stone offset={stone.offset} />
+              <HeaderArt source={HEADER_ART} title="Collection" focus={0.576} />
+              <CatalogueHero
+                monuments={monuments}
                 captured={byMonument}
-                onOpen={(slug) => router.push({ pathname: '/series/[slug]', params: { slug } })}
+                points={totalPoints(captures)}
+                theme={theme}
               />
-            )}
-            <Filters
-              filter={filter}
-              onFilter={setFilter}
-              search={search}
-              onSearch={onSearch}
-              onPlaced={(top) => {
-                filtersTop.current = top;
-              }}
-              field={field}
-              theme={theme}
-            />
-          </>
-        )
-      }
-      ListEmptyComponent={
-        monuments === null ? null : (
-          <Text style={[styles.empty, { color: theme.secondaryText }]}>{empty}</Text>
-        )
-      }
-      renderSectionHeader={({ section: { chapter } }) => (
-        <ChapterHeading chapter={chapter} theme={theme} />
-      )}
-      renderItem={({ item }) => (
-        <CardRow entries={item} captures={byMonument} size={size} theme={theme} onOpen={open} />
-      )}
-    />
+              {groups !== null && (
+                <SeriesStrip
+                  series={groups.series}
+                  covers={covers}
+                  captured={byMonument}
+                  onOpen={(slug) => router.push({ pathname: '/series/[slug]', params: { slug } })}
+                />
+              )}
+              <Filters
+                filter={filter}
+                onFilter={setFilter}
+                search={search}
+                onSearch={onSearch}
+                onPlaced={(top) => {
+                  filtersTop.current = top;
+                }}
+                field={field}
+                theme={theme}
+              />
+            </>
+          )
+        }
+        ListEmptyComponent={
+          monuments === null ? null : (
+            <Text style={[styles.empty, { color: theme.secondaryText }]}>{empty}</Text>
+          )
+        }
+        renderSectionHeader={({ section: { chapter } }) => (
+          <ChapterHeading chapter={chapter} theme={theme} />
+        )}
+        renderItem={({ item }) => (
+          <CardRow entries={item} captures={byMonument} size={size} theme={theme} onOpen={open} />
+        )}
+      />
+    </PageScroll>
   );
 }
 

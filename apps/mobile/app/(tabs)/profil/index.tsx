@@ -6,6 +6,7 @@ import { BadgeStrip } from '@/features/badges/BadgeStrip';
 import { useContribution } from '@/features/contribute/ContributeProvider';
 import { HeaderArt } from '@/features/navigation/HeaderArt';
 import { LinkRow } from '@/features/navigation/LinkRow';
+import { PageScroll } from '@/features/navigation/Pager';
 import { Stone, useStone } from '@/features/navigation/Stone';
 import { PlayerCard } from '@/features/profile/PlayerCard';
 import { useTabBarInsets } from '@/lib/tabBar';
@@ -30,45 +31,47 @@ export default function ProfileScreen() {
   return (
     <>
       <Stack.Screen options={{ title: 'Profil', headerLargeTitle: true }} />
-      <Animated.ScrollView
-        style={{ backgroundColor: theme.background }}
-        contentContainerStyle={styles.content}
-        contentInsetAdjustmentBehavior="automatic"
-        {...tabBarInsets}
-        onScroll={stone.onScroll}
-        scrollEventThrottle={16}
-      >
-        <Stone offset={stone.offset} />
-        {/* A little smaller and lower than elsewhere: the globe just under the status bar, the jets above the first card. */}
-        <HeaderArt source={HEADER_ART} title="Profil" focus={0.6} height={180} foot={52} />
-        <PlayerCard />
-        <BadgeStrip />
+      <PageScroll>
+        <Animated.ScrollView
+          style={{ backgroundColor: theme.background }}
+          contentContainerStyle={styles.content}
+          contentInsetAdjustmentBehavior="automatic"
+          {...tabBarInsets}
+          onScroll={stone.onScroll}
+          scrollEventThrottle={16}
+        >
+          <Stone offset={stone.offset} />
+          {/* A little smaller and lower than elsewhere: the globe just under the status bar, the jets above the first card. */}
+          <HeaderArt source={HEADER_ART} title="Profil" focus={0.6} height={180} foot={52} />
+          <PlayerCard />
+          <BadgeStrip />
 
-        <Heading>Vos données</Heading>
-        {contribution.available && (
+          <Heading>Vos données</Heading>
+          {contribution.available && (
+            <LinkRow
+              icon="camera.fill"
+              title="Contribuer mes photos"
+              detail={contribution.enabled ? 'Activé' : 'Désactivé'}
+              onPress={() => router.push('/contribute')}
+            />
+          )}
           <LinkRow
-            icon="camera.fill"
-            title="Contribuer mes photos"
-            detail={contribution.enabled ? 'Activé' : 'Désactivé'}
-            onPress={() => router.push('/contribute')}
+            icon="lock.fill"
+            title="Confidentialité"
+            onPress={() => router.push('/privacy')}
           />
-        )}
-        <LinkRow
-          icon="lock.fill"
-          title="Confidentialité"
-          onPress={() => router.push('/privacy')}
-        />
 
-        <Heading>À propos</Heading>
-        <LinkRow
-          icon="book.pages.fill"
-          title="Crédits et licences"
-          onPress={() => router.push('/credits')}
-        />
-        <Text style={[styles.version, { color: theme.secondaryText }]}>
-          Lutèce {Constants.expoConfig?.version ?? ''}
-        </Text>
-      </Animated.ScrollView>
+          <Heading>À propos</Heading>
+          <LinkRow
+            icon="book.pages.fill"
+            title="Crédits et licences"
+            onPress={() => router.push('/credits')}
+          />
+          <Text style={[styles.version, { color: theme.secondaryText }]}>
+            Lutèce {Constants.expoConfig?.version ?? ''}
+          </Text>
+        </Animated.ScrollView>
+      </PageScroll>
     </>
   );
 }
