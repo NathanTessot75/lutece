@@ -37,6 +37,11 @@ Référence complète : `SPEC.md` (fait foi en cas de contradiction).
 | `pipeline` | `uv run python -m lutece_pipeline.drawings` | détourer les dessins listés dans `review/drawings.csv` et les écrire dans l'app (`assets/drawings/`) ; ne refait que ceux qui ont changé (`--all` : tous) |
 | `pipeline` | `uv run python -m lutece_pipeline.header_art` | détourer les aquarelles du haut des pages et du podium du classement listées dans `review/header_art.csv` (originaux dans `data/raw/drawings/headers/`) et les écrire dans l'app (`assets/headers/`) |
 | `pipeline` | `uv run python -m lutece_pipeline.badge_art` | détourer les dessins des badges listés dans `review/badge_art.csv` (originaux dans `data/raw/drawings/badges/`) et les écrire dans l'app, en couleur et en gris (`assets/badges/`) |
+| `pipeline` | `uv run python -m lutece_pipeline.write_anecdotes --plan` | rédiger les anecdotes et le quiz des lieux qui n'en ont pas (`review/anecdotes/`), sur l'abonnement Claude ; sans `--plan` : avec la clé API |
+| `pipeline` | `uv run python -m lutece_pipeline.check_anecdotes` | faire relire anecdotes et quiz par un deuxième Claude, sur l'abonnement : corrige les fautes, note les doutes, réécrit ce qui est « À refaire » ; reprend où il s'est arrêté |
+| `pipeline` | `uv run python -m lutece_pipeline.settle_anecdotes` | régler les doutes laissés par `check_anecdotes` (corriger le texte, changer la question ou l'anecdote), puis faire relire ce qui a changé ; reprend où il s'est arrêté |
+| `pipeline` | `uv run python -m lutece_pipeline.restyle_anecdotes` | réécrire les anecdotes pour qu'elles se lisent bien, sans changer un fait, puis comparer chaque texte à l'ancien ; reprend où il s'est arrêté (`--show` : montrer sans rien écrire) |
+| `pipeline` | `uv run python -m lutece_pipeline.review_anecdotes` | jouer les quiz dans le navigateur et garder ou renvoyer chaque lieu |
 | `pipeline` | `uv run python -m lutece_pipeline.export_bundle` | régénérer le fichier des monuments embarqué dans l'app |
 | `pipeline` | `uv run python -m lutece_pipeline.export_places` | écrire les lieux de l'app pour le serveur (`supabase/seeds/places.sql`, après `export_bundle`) |
 | racine | `supabase start` · `supabase stop` | pile locale (runtime de conteneurs requis) |

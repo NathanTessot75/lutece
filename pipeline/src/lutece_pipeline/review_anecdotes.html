@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Lutèce · anecdotes à relire</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --stone: #F2EDE3; --paper: #FBF8F2; --ink: #24272B; --grey: #6B6358;
+    --line: #E2D9C9; --slate: #2E4A62; --green: #3E7A63; --red: #9A3B2E;
+    --gold: #8A6414; --gold-pale: #F6EACB;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--stone); color: var(--ink);
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; border: 1px solid var(--line); background: white;
+    border-radius: 10px; padding: 8px 14px; }
+  button:hover { border-color: var(--grey); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--slate);
+    outline-offset: 2px; }
+  .layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); }
+  aside { position: sticky; top: 0; height: 100vh; display: flex;
+    flex-direction: column; background: var(--paper);
+    border-right: 1px solid var(--line); }
+  .top { padding: 16px; display: grid; gap: 10px; }
+  .progress { height: 6px; border-radius: 3px; background: var(--line); }
+  .progress div { height: 100%; border-radius: 3px; background: var(--green); }
+  .top input { width: 100%; padding: 7px 10px; border: 1px solid var(--line);
+    border-radius: 8px; background: white; }
+  .tabs { display: flex; gap: 4px; }
+  .tabs button { flex: 1 1 auto; padding: 5px 4px; font-size: 13px;
+    border-radius: 8px; white-space: nowrap; }
+  .tabs button[aria-pressed=true] { background: var(--slate); color: white;
+    border-color: var(--slate); }
+  #list { overflow-y: auto; flex: 1; padding: 0 8px 16px; }
+  #list button { width: 100%; text-align: left; border: 0; background: none;
+    padding: 7px 10px; font-size: 14px; display: flex; gap: 8px; }
+  #list button:hover { background: var(--stone); }
+  #list button[aria-current=true] { background: var(--line); font-weight: 600; }
+  #list .count { margin-left: auto; color: var(--gold); font-weight: 600; }
+  main { padding: 32px 32px 130px; max-width: 760px; width: 100%;
+    margin: 0 auto; }
+  h1 { font: 600 32px/1.2 Fraunces, Georgia, serif; margin: 0 0 4px;
+    text-wrap: balance; }
+  .tagline { color: var(--grey); margin: 0 0 20px; font-size: 17px; }
+  .card { background: var(--paper); border: 1px solid var(--line);
+    border-radius: 16px; padding: 18px 20px; margin: 0 0 14px; }
+  .card h2 { font: 600 20px/1.3 Fraunces, Georgia, serif; margin: 0 0 6px; }
+  .card p { margin: 0; }
+  .question { font-weight: 600; margin: 0 0 10px !important; }
+  .choices { display: grid; gap: 8px; margin: 0 0 16px; }
+  .choices button { text-align: left; }
+  .choices button:disabled { cursor: default; color: inherit; opacity: .6; }
+  .choices .right:disabled { opacity: 1; background: #DDEBE3;
+    border-color: var(--green); }
+  .choices .missed:disabled { opacity: 1; background: #F2DCD7;
+    border-color: var(--red); }
+  .note { background: var(--gold-pale); border-radius: 10px; padding: 8px 12px;
+    font-size: 14px; margin: 12px 0 0 !important; }
+  main > .note { margin: 0 0 14px !important; }
+  .note.redo { background: #F2DCD7; }
+  .again { margin-top: 12px; display: flex; gap: 8px; }
+  .again button { font-size: 13px; padding: 4px 10px; color: var(--grey); }
+  .again button[aria-pressed=true] { background: #F2DCD7; color: var(--red);
+    border-color: var(--red); }
+  .again input { flex: 1; min-width: 0; padding: 4px 10px; font-size: 14px;
+    border: 1px solid var(--line); border-radius: 10px; background: white; }
+  [hidden] { display: none !important; }
+  footer { position: fixed; bottom: 0; left: 280px; right: 0;
+    background: var(--paper); border-top: 1px solid var(--line);
+    padding: 14px 32px; }
+  footer div { max-width: 696px; margin: 0 auto; display: flex; gap: 10px;
+    align-items: center; }
+  footer .main { margin-left: auto; background: var(--green); color: white;
+    border-color: var(--green); font-weight: 600; }
+  footer .main.redo { background: var(--red); border-color: var(--red); }
+  .empty { color: var(--grey); padding: 60px 0; text-align: center; }
+  #error { color: var(--red); font-size: 14px; }
+  @media (max-width: 800px) {
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    aside { position: static; height: 300px; border-right: 0;
+      border-bottom: 1px solid var(--line); }
+    main { padding: 20px 16px 130px; }
+    footer { left: 0; padding: 12px 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <div class="top">
+      <div id="counts"></div>
+      <div class="progress"><div id="bar"></div></div>
+      <div class="tabs" id="tabs"></div>
+      <input id="search" type="search" placeholder="Chercher un lieu"
+        aria-label="Chercher un lieu">
+    </div>
+    <nav id="list" aria-label="Lieux"></nav>
+  </aside>
+  <main id="place"></main>
+</div>
+<footer id="actions"><div>
+  <button id="reveal">Tout montrer</button>
+  <button id="next">Passer</button>
+  <span id="error" role="alert"></span>
+  <button id="done" class="main"></button>
+</div></footer>
+<script>
+const places = /*DATA*/[];
+const TABS = [["review", "À relire"], ["redo", "À refaire"], ["kept", "Gardés"]];
+const tabOf = (p) => p.status === "relu" ? "kept" : p.redo ? "redo" : "review";
+const find = (id) => document.getElementById(id);
+let tab = "review", current = null, marks = {}, played = {};
+
+function make(name, props = {}, ...children) {
+  const node = Object.assign(document.createElement(name), props);
+  node.append(...children.filter((child) => child !== null));
+  return node;
+}
+
+// The same order at each visit, without the right answer always first.
+function shuffled(question) {
+  const rank = (text) => [...(question.question + text)]
+    .reduce((sum, letter) => (sum * 31 + letter.codePointAt(0)) >>> 0, 7);
+  return [question.answer, ...question.wrong].sort((a, b) => rank(a) - rank(b));
+}
+
+const doubts = (p) => p.notes.length
+  + p.anecdotes.reduce((sum, told) => sum + told.notes.length, 0);
+const shown = () => {
+  const words = find("search").value.trim().toLowerCase();
+  return places.filter((p) => tabOf(p) === tab
+    && p.title.toLowerCase().includes(words));
+};
+
+function note(text) {
+  const redo = text.startsWith("À refaire");
+  return make("p", { className: redo ? "note redo" : "note", textContent: text });
+}
+
+function choices(question, index) {
+  const box = make("div", { className: "choices" });
+  for (const choice of shuffled(question)) {
+    const button = make("button", { textContent: choice });
+    if (index in played) {
+      button.disabled = true;
+      if (choice === question.answer) button.className = "right";
+      else if (choice === played[index]) button.className = "missed";
+    }
+    button.onclick = () => { played[index] = choice; drawPlace(); };
+    box.append(button);
+  }
+  return box;
+}
+
+function again(index) {
+  const marked = index in marks;
+  const input = make("input", { value: marks[index] ?? "", hidden: !marked,
+    placeholder: "Ce qui ne va pas (facultatif)", ariaLabel: "Ce qui ne va pas" });
+  input.oninput = () => { marks[index] = input.value; };
+  const button = make("button", { textContent: "À refaire", ariaPressed: marked });
+  button.onclick = () => {
+    if (index in marks) delete marks[index]; else marks[index] = "";
+    drawPlace();
+    if (index in marks) find(`again-${index}`).querySelector("input").focus();
+  };
+  return make("div", { className: "again", id: `again-${index}` }, button, input);
+}
+
+function drawPlace() {
+  const main = find("place");
+  find("actions").hidden = !current;
+  if (!current) {
+    main.replaceChildren(make("p", { className: "empty",
+      textContent: "Aucun lieu ici." }));
+    return;
+  }
+  const kept = tabOf(current) === "kept";
+  const cards = current.anecdotes.map((told, index) => {
+    const asked = told.question;
+    const known = !asked || index in played;
+    return make("section", { className: "card" },
+      asked && make("p", { className: "question", textContent: asked.question }),
+      asked && choices(asked, index),
+      known ? make("h2", { textContent: told.title }) : null,
+      known ? make("p", { textContent: told.text }) : null,
+      ...(known ? told.notes.map(note) : []),
+      known && !kept ? again(index) : null);
+  });
+  // The quiz first, then the anecdotes nothing is asked about.
+  const asked = current.anecdotes.map((told) => Boolean(told.question));
+  const ordered = [...cards.filter((_, i) => asked[i]),
+    ...cards.filter((_, i) => !asked[i])];
+  // As in the app: the tagline could give an answer away.
+  const over = asked.every((is, i) => !is || i in played);
+  main.replaceChildren(
+    make("h1", { textContent: current.title }),
+    make("p", { className: "tagline", textContent: over ? current.tagline
+      : "L'accroche s'affiche après le quiz." }),
+    ...(current.quiz ? [] : [note("Lieu de mémoire : pas de quiz ni de points.")]),
+    ...current.notes.map(note), ...ordered);
+  const count = Object.keys(marks).length;
+  const done = find("done");
+  done.textContent = kept ? "Remettre à relire"
+    : count ? `Renvoyer (${count} à refaire)` : "Garder";
+  done.className = count ? "main redo" : "main";
+  find("reveal").hidden = over;
+}
+
+function drawList() {
+  const count = (name) => places.filter((p) => tabOf(p) === name).length;
+  find("counts").textContent = count("kept") < 2
+    ? `${count("kept")} lieu gardé sur ${places.length}`
+    : `${count("kept")} lieux gardés sur ${places.length}`;
+  find("bar").style.width = `${100 * count("kept") / (places.length || 1)}%`;
+  find("tabs").replaceChildren(...TABS.map(([name, label]) => {
+    const button = make("button", { textContent: `${label} ${count(name)}`,
+      ariaPressed: tab === name });
+    button.onclick = () => { tab = name; open(shown()[0]); };
+    return button;
+  }));
+  find("list").replaceChildren(...shown().map((p) => {
+    const button = make("button", { ariaCurrent: p === current }, p.title,
+      doubts(p) ? make("span", { className: "count", textContent: doubts(p),
+        title: "Points à vérifier" }) : null);
+    button.onclick = () => open(p);
+    return button;
+  }));
+}
+
+function open(place) {
+  current = place ?? null;
+  marks = {}; played = {};
+  find("error").textContent = "";
+  drawList(); drawPlace();
+  scrollTo(0, 0);
+  find("list").querySelector("[aria-current=true]")?.scrollIntoView({ block: "nearest" });
+}
+
+function following() {
+  const list = shown();
+  return list[(list.indexOf(current) + 1) % list.length];
+}
+
+async function send() {
+  const count = Object.keys(marks).length;
+  const action = tabOf(current) === "kept" ? "reopen" : count ? "redo" : "keep";
+  const next = following();
+  const place = current;
+  find("done").disabled = true;
+  try {
+    const answer = await fetch(`/${action}`, { method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ key: place.key, anecdotes: marks }) });
+    if (!answer.ok) throw new Error(answer.status);
+    Object.assign(place, await answer.json());
+    open(next === place ? shown()[0] : next);
+  } catch {
+    find("error").textContent = "Pas enregistré. La page tourne-t-elle encore ?";
+  } finally {
+    find("done").disabled = false;
+  }
+}
+
+function revealAll() {
+  current.anecdotes.forEach((told, index) => {
+    if (told.question && !(index in played)) played[index] = told.question.answer;
+  });
+  drawPlace();
+}
+
+find("done").onclick = send;
+find("next").onclick = () => open(following());
+find("reveal").onclick = revealAll;
+find("search").oninput = drawList;
+document.addEventListener("keydown", (event) => {
+  if (event.target.tagName === "INPUT" || !current) return;
+  if (event.metaKey || event.ctrlKey || event.altKey) return;
+  if (event.key === "m") revealAll();
+  if (event.key === "ArrowRight") open(following());
+});
+open(shown()[0]);
+</script>
+</body>
+</html>
