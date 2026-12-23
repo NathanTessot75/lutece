@@ -66,7 +66,7 @@ export function Viewfinder({ ref, active }: Props) {
           onCameraReady={() => setReady(true)}
           onMountError={() => setFailed(true)}
         />
-      ) : (
+      ) : active ? (
         <View style={styles.missing}>
           <Text style={styles.missingText}>
             {failed
@@ -79,7 +79,7 @@ export function Viewfinder({ ref, active }: Props) {
             </Pressable>
           )}
         </View>
-      )}
+      ) : null}
     </View>
   );
 }

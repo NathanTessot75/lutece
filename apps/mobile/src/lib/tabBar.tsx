@@ -18,6 +18,8 @@ export function tabBarBottom(safeBottom: number): number {
 type TabBarHost = {
   /** Ask for a tab bar in the colours of the night. */
   setNight: (night: boolean) => void;
+  /** Ask for no tab bar at all. */
+  setHidden: (hidden: boolean) => void;
 };
 
 /** The tabs give their screens a host; screens outside the tabs have none. */
@@ -34,6 +36,17 @@ export function useNightTabBar(): void {
       host?.setNight(true);
       return () => host?.setNight(false);
     }, [host]),
+  );
+}
+
+/** Takes the tab bar away while the calling screen is shown and asks for the whole screen. */
+export function useTabBarHidden(hidden: boolean): void {
+  const host = useContext(TabBarHostContext);
+  useFocusEffect(
+    useCallback(() => {
+      host?.setHidden(hidden);
+      return () => host?.setHidden(false);
+    }, [host, hidden]),
   );
 }
 

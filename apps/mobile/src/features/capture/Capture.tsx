@@ -4,7 +4,8 @@ import * as Haptics from 'expo-haptics';
 import { useSQLiteContext } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleSheet, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BUNDLE_MODEL, BUNDLE_VERSION } from '@/db/bundle';
@@ -34,7 +35,7 @@ import { parseFootprint } from '@/features/map/footprint';
 import { type Look, lookAtAll } from '@/features/recognition/likeness';
 import { embedPhoto, openModel } from '@/features/recognition/model';
 import { type CompassReading, type Position, useLocationAccess } from '@/lib/location';
-import { useTabBarRoom } from '@/lib/tabBar';
+import { useTabBarHidden, useTabBarRoom } from '@/lib/tabBar';
 import { useTheme } from '@/lib/theme';
 import { Text } from '@/lib/typography';
 
@@ -88,11 +89,34 @@ const REFUSALS: Record<Refusal, CaptureMessage> = {
   too_far_without_photo: { icon: 'figure.walk', text: 'Sans photo : approchez-vous à 30 m' },
 };
 
+// The look at the photo lasts at least this long: shorter, its message would blink.
+const LEAST_CHECK_MS = 900;
 // A message stays this long over the camera.
 const MESSAGE_MS = 3000;
 // Between the shutter and the tabs, and between the monument aimed at and the shutter.
 const SHUTTER_GAP = 6;
 const AIM_GAP = 14;
+
+function pause(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/** Over the photo just taken, while it is compared with those of the places around. */
+function Checking() {
+  return (
+    <Animated.View
+      entering={FadeIn.duration(200)}
+      style={[StyleSheet.absoluteFill, styles.checking]}
+      accessible
+      accessibilityLabel="On compare votre photo"
+    >
+      <View style={styles.checkingPill}>
+        <ActivityIndicator color="#FFFFFF" />
+        <Text style={styles.checkingText}>On compare votre photo…</Text>
+      </View>
+    </Animated.View>
+  );
+}
 
 /** Aim at a monument, shoot, and add it to the collection. */
 export function Capture() {
@@ -112,6 +136,11 @@ export function Capture() {
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   const [notice, setNotice] = useState<CaptureMessage | null>(null);
   const [busy, setBusy] = useState(false);
+  // The photo just taken, kept over the camera while it is looked at and until
+  // the victory takes over.
+  const [frozen, setFrozen] = useState<string | null>(null);
+  // The victory has the whole screen, and so has the photo before it.
+  useTabBarHidden(frozen !== null || stage.step === 'choosing' || stage.step === 'captured');
   const insets = useSafeAreaInsets();
   const shutterBottom = insets.bottom + useTabBarRoom() + SHUTTER_GAP;
 
@@ -197,7 +226,13 @@ export function Capture() {
     }
   };
 
+  const aimAgain = () => {
+    setFrozen(null);
+    setStage({ step: 'aiming' });
+  };
+
   const refuse = (reason: Refusal) => {
+    setFrozen(null);
     setNotice(null);
     setRefusal(reason);
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
@@ -238,8 +273,15 @@ export function Capture() {
     try {
       const photoUri = (await viewfinder.current?.takePicture()) ?? null;
       const shot = { photoUri, position, compass };
-      const seen = await lookAt(photoUri);
+      setFrozen(photoUri);
+      const [seen] = await Promise.all([
+        lookAt(photoUri),
+        photoUri === null ? null : pause(LEAST_CHECK_MS),
+      ]);
       await follow(decideShot(candidates, seen?.look ?? null, captured), shot);
+    } catch (failure) {
+      setFrozen(null);
+      throw failure;
     } finally {
       setBusy(false);
     }
@@ -332,28 +374,6 @@ export function Capture() {
     );
   }
 
-  if (stage.step === 'choosing') {
-    return (
-      <ChooseMonument
-        candidates={stage.candidates}
-        confirm={stage.confirm}
-        onChoose={(candidate) => void record(candidate, stage.shot, true)}
-        onCancel={() => setStage({ step: 'aiming' })}
-      />
-    );
-  }
-  if (stage.step === 'captured') {
-    return (
-      <Captured
-        monument={stage.monument}
-        photoFile={stage.photoFile}
-        points={stage.points}
-        daily={stage.daily}
-        onContinue={() => setStage({ step: 'aiming' })}
-      />
-    );
-  }
-
   // The monument aimed at: one still to capture first, else one already captured.
   const inSight = candidates.filter((candidate) => candidate.inSight);
   const aimed =
@@ -361,30 +381,63 @@ export function Capture() {
   return (
     <View style={styles.screen}>
       {focused && <StatusBar style="light" />}
-      <Viewfinder ref={viewfinder} active={focused} />
-      <CaptureOverlay
-        compass={compass}
-        aimed={
-          aimed && {
-            candidate: aimed,
-            captured: captured.has(aimed.target.id),
-            daily: challenge.place?.id === aimed.target.id,
-          }
-        }
-        waiting={busy ? 'photo' : position === null ? 'position' : null}
-        message={refusal !== null ? REFUSALS[refusal] : notice}
-        collected={collect.enabled ? collect.samples.length : null}
-        aimBottom={shutterBottom + SHUTTER_SIZE + AIM_GAP}
+      <Viewfinder
+        ref={viewfinder}
+        active={focused && frozen === null && stage.step === 'aiming'}
       />
-      <Pressable
-        style={[styles.shutter, { bottom: shutterBottom }, busy && styles.busy]}
-        onPress={() => void (collect.enabled ? collectShot() : shoot())}
-        disabled={busy}
-        accessibilityRole="button"
-        accessibilityLabel="Capturer"
-      >
-        {({ pressed }) => <View style={[styles.shutterCore, pressed && styles.shutterDown]} />}
-      </Pressable>
+      {frozen !== null && (
+        <Image
+          source={{ uri: frozen }}
+          style={StyleSheet.absoluteFill}
+          resizeMode="cover"
+          accessibilityIgnoresInvertColors
+        />
+      )}
+      {stage.step === 'captured' ? (
+        <Captured
+          monument={stage.monument}
+          photoFile={stage.photoFile}
+          points={stage.points}
+          daily={stage.daily}
+          onContinue={aimAgain}
+        />
+      ) : stage.step === 'choosing' ? (
+        <ChooseMonument
+          photoUri={stage.shot.photoUri}
+          candidates={stage.candidates}
+          confirm={stage.confirm}
+          onChoose={(candidate) => void record(candidate, stage.shot, true)}
+          onCancel={aimAgain}
+        />
+      ) : frozen !== null ? (
+        <Checking />
+      ) : (
+        <>
+          <CaptureOverlay
+            compass={compass}
+            aimed={
+              aimed && {
+                candidate: aimed,
+                captured: captured.has(aimed.target.id),
+                daily: challenge.place?.id === aimed.target.id,
+              }
+            }
+            waiting={busy ? 'photo' : position === null ? 'position' : null}
+            message={refusal !== null ? REFUSALS[refusal] : notice}
+            collected={collect.enabled ? collect.samples.length : null}
+            aimBottom={shutterBottom + SHUTTER_SIZE + AIM_GAP}
+          />
+          <Pressable
+            style={[styles.shutter, { bottom: shutterBottom }, busy && styles.busy]}
+            onPress={() => void (collect.enabled ? collectShot() : shoot())}
+            disabled={busy}
+            accessibilityRole="button"
+            accessibilityLabel="Capturer"
+          >
+            {({ pressed }) => <View style={[styles.shutterCore, pressed && styles.shutterDown]} />}
+          </Pressable>
+        </>
+      )}
     </View>
   );
 }
@@ -396,6 +449,25 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: '#000000',
+  },
+  checking: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.35)',
+  },
+  checkingPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderRadius: 22,
+    paddingHorizontal: 18,
+    paddingVertical: 12,
+    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+  },
+  checkingText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '600',
   },
   message: {
     flex: 1,

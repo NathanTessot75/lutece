@@ -1,6 +1,6 @@
 import type { MonumentSummary, RarityTier } from '@/db/monuments';
 
-import { chapters, formatNumber, numberPlaces, rows } from './catalogue';
+import { type Line, chapters, formatNumber, neighbourhood, numberPlaces, rows } from './catalogue';
 
 function place(
   id: string,
@@ -41,6 +41,26 @@ describe('numberPlaces', () => {
   it('writes a number on three digits', () => {
     expect(formatNumber(7)).toBe('N° 007');
     expect(formatNumber(394)).toBe('N° 394');
+  });
+});
+
+describe('neighbourhood', () => {
+  const lines = (around: Line[] | undefined) =>
+    around?.map(({ chapter, row }) =>
+      row === null ? chapter.arrondissement : row.map((entry) => entry.monument.id),
+    );
+
+  it('gives the row of a place, and the lines of the catalogue around it', () => {
+    const around = neighbourhood(PLACES, new Set(), 'chapelle', 2);
+    expect(lines(around?.above)).toEqual([1, ['bourse', 'eustache']]);
+    expect(around?.row.map((entry) => entry.monument.id)).toEqual(['chapelle']);
+    expect(lines(around?.below)).toEqual([4, ['sully', 'vosges']]);
+    expect(around?.column).toBe(0);
+    expect(neighbourhood(PLACES, new Set(), 'vosges', 2)?.column).toBe(1);
+  });
+
+  it('gives nothing for a place that is not in the catalogue', () => {
+    expect(neighbourhood(PLACES, new Set(), 'eiffel', 3)).toBeNull();
   });
 });
 

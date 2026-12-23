@@ -27,6 +27,20 @@ export type StorySource = {
   licence: string;
 };
 
+/** A question of the quiz, with its right answer and the wrong ones. */
+export type QuizQuestion = {
+  question: string;
+  answer: string;
+  wrong: string[];
+};
+
+/** Something surprising about a place; its question, when the quiz asks one. */
+export type Anecdote = {
+  title: string;
+  text: string;
+  question: QuizQuestion | null;
+};
+
 /** Everything the page of a monument says about it. */
 export type MonumentDetails = MonumentSummary & {
   /** The notice of a protected monument; none for a place that is not one. */
@@ -48,6 +62,7 @@ export type MonumentDetails = MonumentSummary & {
   storySources: StorySource[];
   /** Whether a person has read the story page. */
   storyReviewed: boolean;
+  anecdotes: Anecdote[];
 };
 
 /** A photo of a monument on Wikimedia Commons, with what its licence asks to show. */
@@ -167,7 +182,8 @@ const DETAILS = `
     story_fr as story,
     did_you_know_fr as didYouKnow,
     story_sources as storySources,
-    story_reviewed as storyReviewed
+    story_reviewed as storyReviewed,
+    anecdotes
   from monuments
   where id = $id
 `;
@@ -199,7 +215,11 @@ const CAPTURABLE_AROUND = `
 const METRES_PER_DEGREE = 111_195;
 
 // The bundle writes the architects as a JSON array.
-type DetailsRow = Omit<MonumentDetails, 'architects' | 'storySources' | 'storyReviewed'> & {
+type DetailsRow = Omit<
+  MonumentDetails,
+  'architects' | 'storySources' | 'storyReviewed' | 'anecdotes'
+> & {
+  anecdotes: string | null;
   architects: string;
   storySources: string | null;
   storyReviewed: number | null;
@@ -296,6 +316,7 @@ export async function getMonument(db: SQLiteDatabase, id: string): Promise<Monum
       architects: JSON.parse(row.architects) as string[],
       storySources: row.storySources ? (JSON.parse(row.storySources) as StorySource[]) : [],
       storyReviewed: row.storyReviewed === 1,
+      anecdotes: row.anecdotes ? (JSON.parse(row.anecdotes) as Anecdote[]) : [],
     }
   );
 }

@@ -68,6 +68,16 @@ const MIGRATIONS = [
   alter table captures add column ranked_at text;
   alter table captures add column rank_status text;
   `,
+  `
+  -- The quiz of a captured monument, answered once.
+  create table quizzes (
+    monument_id text primary key,
+    answered_at text not null,
+    right_answers integer not null,
+    questions integer not null,
+    points integer not null
+  ) strict;
+  `,
 ];
 
 async function migrate(db: SQLiteDatabase): Promise<void> {

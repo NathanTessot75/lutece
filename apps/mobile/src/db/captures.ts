@@ -55,15 +55,18 @@ export type Capture = {
   photoFile: string | null;
   /** None for a capture made before the points, until they are given. */
   points: number | null;
+  /** What its quiz brought; none until it is answered. */
+  quizPoints: number | null;
   /** Where the player stood. */
   latitude: number;
   longitude: number;
 };
 
 const CAPTURES = `
-  select monument_id as monumentId, captured_at as capturedAt, photo_file as photoFile, points,
-    lat as latitude, lon as longitude
+  select captures.monument_id as monumentId, captured_at as capturedAt, photo_file as photoFile,
+    captures.points, quizzes.points as quizPoints, lat as latitude, lon as longitude
   from captures
+  left join quizzes on quizzes.monument_id = captures.monument_id
   order by captured_at desc
 `;
 
@@ -100,6 +103,28 @@ export async function setCapturePoints(
     $points: points,
     $monumentId: monumentId,
   });
+}
+
+/** The answers to the quiz of a monument. */
+export type QuizResult = {
+  monumentId: string;
+  rightAnswers: number;
+  questions: number;
+  points: number;
+};
+
+/** Keep the first answers to a quiz: played again, it changes nothing. */
+export async function saveQuiz(db: SQLiteDatabase, result: QuizResult): Promise<void> {
+  await db.runAsync(
+    `insert or ignore into quizzes (monument_id, answered_at, right_answers, questions, points)
+     values ($monumentId, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), $rightAnswers, $questions, $points)`,
+    {
+      $monumentId: result.monumentId,
+      $rightAnswers: result.rightAnswers,
+      $questions: result.questions,
+      $points: result.points,
+    },
+  );
 }
 
 /** What the player has captured, the latest first. */

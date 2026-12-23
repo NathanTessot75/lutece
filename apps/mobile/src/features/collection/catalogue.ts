@@ -78,6 +78,39 @@ export function chapters(
   return [...byArrondissement.values()].filter((chapter) => chapter.entries.length > 0);
 }
 
+/** A line of the catalogue, from top to bottom: the heading of an arrondissement, or a row of places. */
+export type Line = { chapter: Chapter; row: null } | { chapter: null; row: Entry[] };
+
+/** Where a place sits in the catalogue: its row and its column, and the lines around it. */
+export type Neighbourhood = {
+  above: Line[];
+  row: Entry[];
+  below: Line[];
+  column: number;
+};
+
+/** The whole catalogue around a place; none if the place is not in it. */
+export function neighbourhood(
+  monuments: readonly MonumentSummary[],
+  captured: Captured,
+  id: string,
+  columns: number,
+): Neighbourhood | null {
+  const lines = chapters(numberPlaces(monuments), 'all', '', captured).flatMap(
+    (chapter): Line[] => [
+      { chapter, row: null },
+      ...rows(chapter.entries, columns).map((row) => ({ chapter: null, row })),
+    ],
+  );
+  for (const [at, { row }] of lines.entries()) {
+    const column = row?.findIndex((entry) => entry.monument.id === id) ?? -1;
+    if (row !== null && column >= 0) {
+      return { above: lines.slice(0, at), row, below: lines.slice(at + 1), column };
+    }
+  }
+  return null;
+}
+
 /** Cut a list into rows of a given length, the last one shorter. */
 export function rows<T>(items: readonly T[], length: number): T[][] {
   const cut: T[][] = [];

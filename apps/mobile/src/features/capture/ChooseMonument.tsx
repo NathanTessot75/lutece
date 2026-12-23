@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { listPhotos } from '@/db/monuments';
-import { useTabBarInsets } from '@/lib/tabBar';
-import { useTheme } from '@/lib/theme';
+import { PhotoBackdrop } from '@/features/quiz/PhotoBackdrop';
+import { NIGHT } from '@/lib/theme';
 import { Text } from '@/lib/typography';
 
 import type { Scored } from './decision';
@@ -12,6 +12,8 @@ import { describeCandidate } from './describe';
 import type { AimTarget } from './useAim';
 
 type Props = {
+  /** The photo just taken, kept behind the question. */
+  photoUri: string | null;
   candidates: Scored<AimTarget>[];
   /** Whether the photo could not tell: the player confirms what the geometry offers. */
   confirm: boolean;
@@ -34,10 +36,9 @@ function wording(confirm: boolean, count: number) {
 }
 
 /** The photo cannot settle it: the player tells which monument they shot. */
-export function ChooseMonument({ candidates, confirm, onChoose, onCancel }: Props) {
+export function ChooseMonument({ photoUri, candidates, confirm, onChoose, onCancel }: Props) {
   const db = useSQLiteContext();
-  const theme = useTheme();
-  const tabBarInsets = useTabBarInsets();
+  const theme = NIGHT;
   // The best reference photo of each candidate, to recognise it by.
   const [thumbs, setThumbs] = useState<Record<string, string>>({});
 
@@ -59,44 +60,45 @@ export function ChooseMonument({ candidates, confirm, onChoose, onCancel }: Prop
 
   const words = wording(confirm, candidates.length);
   return (
-    <ScrollView
-      style={{ backgroundColor: theme.background }}
-      contentInsetAdjustmentBehavior="automatic"
-      {...tabBarInsets}
-      contentContainerStyle={styles.content}
-    >
-      <Text style={[styles.question, { color: theme.text }]}>{words.question}</Text>
-      <Text style={[styles.hint, { color: theme.secondaryText }]}>{words.hint}</Text>
-      {candidates.map((candidate) => (
-        <Pressable
-          key={candidate.target.id}
-          style={[styles.choice, { backgroundColor: theme.surface }]}
-          onPress={() => onChoose(candidate)}
-          accessibilityRole="button"
-        >
-          {thumbs[candidate.target.id] ? (
-            <Image
-              source={{ uri: thumbs[candidate.target.id] }}
-              style={[styles.thumb, { backgroundColor: theme.separator }]}
-              accessibilityIgnoresInvertColors
-            />
-          ) : (
-            <View style={[styles.thumb, { backgroundColor: theme.separator }]} />
-          )}
-          <View style={styles.text}>
-            <Text style={[styles.title, { color: theme.text }]} numberOfLines={3}>
-              {candidate.target.monument.title}
-            </Text>
-            <Text style={[styles.details, { color: theme.secondaryText }]}>
-              {describeCandidate(candidate)}
-            </Text>
-          </View>
+    <View style={StyleSheet.absoluteFill}>
+      <PhotoBackdrop uri={photoUri} />
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={styles.content}
+      >
+        <Text style={[styles.question, { color: theme.text }]}>{words.question}</Text>
+        <Text style={[styles.hint, { color: theme.secondaryText }]}>{words.hint}</Text>
+        {candidates.map((candidate) => (
+          <Pressable
+            key={candidate.target.id}
+            style={[styles.choice, { backgroundColor: theme.surface }]}
+            onPress={() => onChoose(candidate)}
+            accessibilityRole="button"
+          >
+            {thumbs[candidate.target.id] ? (
+              <Image
+                source={{ uri: thumbs[candidate.target.id] }}
+                style={[styles.thumb, { backgroundColor: theme.separator }]}
+                accessibilityIgnoresInvertColors
+              />
+            ) : (
+              <View style={[styles.thumb, { backgroundColor: theme.separator }]} />
+            )}
+            <View style={styles.text}>
+              <Text style={[styles.title, { color: theme.text }]} numberOfLines={3}>
+                {candidate.target.monument.title}
+              </Text>
+              <Text style={[styles.details, { color: theme.secondaryText }]}>
+                {describeCandidate(candidate)}
+              </Text>
+            </View>
+          </Pressable>
+        ))}
+        <Pressable style={styles.cancel} onPress={onCancel} accessibilityRole="button">
+          <Text style={[styles.cancelLabel, { color: theme.accent }]}>{words.cancel}</Text>
         </Pressable>
-      ))}
-      <Pressable style={styles.cancel} onPress={onCancel} accessibilityRole="button">
-        <Text style={[styles.cancelLabel, { color: theme.accent }]}>{words.cancel}</Text>
-      </Pressable>
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }
 

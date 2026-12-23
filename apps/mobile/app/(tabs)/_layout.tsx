@@ -9,12 +9,13 @@ export default function TabsLayout() {
   const phone = useTheme();
   // A screen shown at night asks for its colours.
   const [night, setNight] = useState(false);
+  const [hidden, setHidden] = useState(false);
   const theme = night ? NIGHT : phone;
-  const host = useMemo(() => ({ setNight }), []);
+  const host = useMemo(() => ({ setNight, setHidden }), []);
   return (
     <TabBarHostContext value={host}>
       <Tabs
-        tabBar={(props) => <TabBar {...props} theme={theme} />}
+        tabBar={(props) => (hidden ? null : <TabBar {...props} theme={theme} />)}
         screenOptions={{ headerShown: false }}
       >
         <Tabs.Screen name="index" />

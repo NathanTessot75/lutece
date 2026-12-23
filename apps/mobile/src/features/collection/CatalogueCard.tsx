@@ -13,7 +13,7 @@ import { type Entry, formatNumber } from './catalogue';
 /** The grid of the catalogue: three cards a row, between margins. */
 export const COLUMNS = 3;
 export const MARGIN = 16;
-const GAP = 10;
+export const GAP = 10;
 // The photo sits in a slot within the card, its corners following the card's.
 const RADIUS = TILE_RADIUS;
 const INSET = 4;
@@ -38,7 +38,7 @@ type CardProps = {
  * place without a drawing yet shows the player's photo once captured, a
  * pictogram before.
  */
-function Card({ entry, capture, size, theme, onOpen }: CardProps) {
+export function Card({ entry, capture, size, theme, onOpen }: CardProps) {
   const { monument, number } = entry;
   const captured = capture !== undefined;
   const drawing = drawingOf(monument.id);

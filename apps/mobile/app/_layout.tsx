@@ -82,6 +82,10 @@ export default function RootLayout() {
                             name="monument/[id]"
                             options={{ presentation: 'modal', headerShown: false }}
                           />
+                          <Stack.Screen
+                            name="quiz/[id]"
+                            options={{ presentation: 'fullScreenModal', headerShown: false }}
+                          />
                           {/* Opened from the page of a monument, a group rises as a sheet:
                               its own button lowers it, without a navigation bar. */}
                           <Stack.Screen name="series/[slug]" options={groupOptions} />

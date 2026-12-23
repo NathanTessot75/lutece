@@ -20,7 +20,6 @@ import { useOpenMonument } from '@/features/monuments/useOpenMonument';
 import { HeaderArt } from '@/features/navigation/HeaderArt';
 import { Stone, useStone } from '@/features/navigation/Stone';
 import { useGroups } from '@/features/progress/useGroups';
-import { formatArrondissement } from '@/lib/format';
 import { RAISED_LOW } from '@/lib/surface';
 import { useTabBarInsets } from '@/lib/tabBar';
 import { type Theme, useTheme } from '@/lib/theme';
@@ -29,6 +28,7 @@ import { Text, fonts } from '@/lib/typography';
 import { useCaptures } from './CapturesProvider';
 import { COLUMNS, CardRow, MARGIN, cardSize } from './CatalogueCard';
 import { CatalogueHero } from './CatalogueHero';
+import { ChapterHeading } from './ChapterHeading';
 import { type Chapter, type Entry, type Filter, chapters, numberPlaces, rows } from './catalogue';
 import { SeriesStrip } from './SeriesStrip';
 import { chooseCovers } from './seriesCovers';
@@ -244,16 +244,7 @@ export function Collection() {
         )
       }
       renderSectionHeader={({ section: { chapter } }) => (
-        <View style={styles.chapter}>
-          <Text style={[styles.chapterTitle, { color: theme.text }]}>
-            {chapter.arrondissement === null
-              ? 'Hors des arrondissements'
-              : formatArrondissement(chapter.arrondissement)}
-          </Text>
-          <Text style={[styles.chapterCount, { color: theme.secondaryText }]}>
-            {chapter.captured} / {chapter.total}
-          </Text>
-        </View>
+        <ChapterHeading chapter={chapter} theme={theme} />
       )}
       renderItem={({ item }) => (
         <CardRow entries={item} captures={byMonument} size={size} theme={theme} onOpen={open} />
@@ -295,24 +286,6 @@ const styles = StyleSheet.create({
   searchInput: {
     fontSize: 16,
     paddingVertical: 11,
-  },
-  chapter: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-    marginHorizontal: MARGIN,
-    marginTop: 22,
-    marginBottom: 10,
-  },
-  chapterTitle: {
-    fontFamily: fonts.title,
-    fontSize: 21,
-    fontVariant: ['lining-nums'],
-  },
-  chapterCount: {
-    fontSize: 14,
-    fontWeight: '600',
-    fontVariant: ['tabular-nums'],
   },
   empty: {
     fontSize: 16,

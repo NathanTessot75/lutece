@@ -41,7 +41,12 @@ export function formatPoints(points: number): string {
   return `${formatCount(points)} ${points > 1 ? 'points' : 'point'}`;
 }
 
-/** All that the captures brought; a capture from before the points brings none yet. */
-export function totalPoints(captures: readonly { points: number | null }[]): number {
-  return captures.reduce((sum, capture) => sum + (capture.points ?? 0), 0);
+/** All that the captures and their quizzes brought; a capture from before the points brings none yet. */
+export function totalPoints(
+  captures: readonly { points: number | null; quizPoints?: number | null }[],
+): number {
+  return captures.reduce(
+    (sum, capture) => sum + (capture.points ?? 0) + (capture.quizPoints ?? 0),
+    0,
+  );
 }
