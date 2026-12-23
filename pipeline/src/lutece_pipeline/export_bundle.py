@@ -28,6 +28,7 @@ import pandas as pd
 import shapely
 
 from lutece_pipeline import (
+    anecdote_files,
     check_reference_photos,
     embed_references,
     export_model,
@@ -75,6 +76,7 @@ LANDMARK_FILES_PARQUET = landmark_places.FILES_PARQUET
 CHECKS_PARQUET = check_reference_photos.CHECKS_PARQUET
 RARITY_PARQUET = rarity.RARITY_PARQUET
 STORIES_DIR = story_files.STORIES_DIR
+ANECDOTES_DIR = anecdote_files.ANECDOTES_DIR
 SERIES_PARQUET = series.SERIES_PARQUET
 SERIES_MEMBERS_PARQUET = series.MEMBERS_PARQUET
 SHORT_TITLES_CSV = short_titles.REVIEW_CSV
@@ -133,7 +135,11 @@ create table monuments (
     story_fr text,
     did_you_know_fr text,
     story_sources text,
-    story_reviewed integer
+    story_reviewed integer,
+    -- Its tagline and its anecdotes, some with a question of the quiz: a JSON
+    -- array, in the order they are told.
+    tagline_fr text,
+    anecdotes text
 ) strict;
 
 create index monuments_arrondissement on monuments (arrondissement);
@@ -209,6 +215,8 @@ MONUMENT_COLUMNS = [
     "did_you_know_fr",
     "story_sources",
     "story_reviewed",
+    "tagline_fr",
+    "anecdotes",
 ]
 PHOTO_COLUMNS = [
     "monument_id",
@@ -433,6 +441,8 @@ NO_STORY = {
     "did_you_know_fr": None,
     "story_sources": None,
     "story_reviewed": None,
+    "tagline_fr": None,
+    "anecdotes": None,
 }
 # How a story page credits each of its sources, and under which licence.
 WIKIPEDIA_LICENCE = "CC BY-SA 4.0"
@@ -479,6 +489,41 @@ def add_stories(rows: Sequence[dict[str, Any]], stories: Mapping[str, Record]) -
             story_sources(story, row["merimee_id"]), ensure_ascii=False
         )
         row["story_reviewed"] = int(story["status"] == story_files.REVIEWED)
+        shown += 1
+    return shown
+
+
+def typeset(text: str) -> str:
+    """The apostrophes of a page as the app writes its own: « l’arc »."""
+    return text.replace("'", "’")
+
+
+def add_anecdotes(
+    rows: Sequence[dict[str, Any]], pages: Mapping[str, anecdote_files.Page]
+) -> int:
+    """Give each place its anecdotes and its quiz; tell how many have some."""
+    shown = 0
+    for row in rows:
+        page = pages.get(place_key(row))
+        if page is None or not page.anecdotes:
+            continue
+        row["tagline_fr"] = typeset(page.tagline)
+        row["anecdotes"] = json.dumps(
+            [
+                {
+                    "title": typeset(told.title),
+                    "text": typeset(told.text),
+                    "question": told.question
+                    and {
+                        "question": typeset(told.question.question),
+                        "answer": typeset(told.question.answer),
+                        "wrong": [typeset(one) for one in told.question.wrong_answers],
+                    },
+                }
+                for told in page.anecdotes
+            ],
+            ensure_ascii=False,
+        )
         shown += 1
     return shown
 
@@ -800,6 +845,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         story_files.read_stories(STORIES_DIR) if STORIES_DIR.exists() else {},
     )
     logger.info("%d places have a story page", told)
+    told = add_anecdotes(
+        monuments,
+        anecdote_files.read_pages(ANECDOTES_DIR) if ANECDOTES_DIR.exists() else {},
+    )
+    logger.info("%d places have anecdotes", told)
     series_rows, members = read_series(SERIES_PARQUET, SERIES_MEMBERS_PARQUET)
     if not series_rows:
         logger.warning("No series in %s: run the series step", SERIES_PARQUET)

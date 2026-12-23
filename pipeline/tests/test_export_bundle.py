@@ -8,7 +8,12 @@ import pandas as pd
 import pytest
 from shapely.geometry import MultiPolygon, box
 
-from lutece_pipeline import embed_references, export_model, load_postgres
+from lutece_pipeline import (
+    anecdote_files,
+    embed_references,
+    export_model,
+    load_postgres,
+)
 from lutece_pipeline import export_bundle as bundle
 from lutece_pipeline import ingest_commons as commons
 from lutece_pipeline.tables import from_rows, write_parquet
@@ -142,6 +147,8 @@ def test_monument_row_is_what_the_app_shows() -> None:
         "did_you_know_fr": None,
         "story_sources": None,
         "story_reviewed": None,
+        "tagline_fr": None,
+        "anecdotes": None,
     }
     assert rows[1]["title"] == "Immeuble, 62 rue Saint-Antoine"
     assert rows[1]["wikidata_qid"] is None
@@ -296,6 +303,51 @@ def test_places_get_their_short_name_and_monuments_keep_their_official_one() -> 
         ("Tour Montparnasse", None),
         ("Hôtel de Sully", "Hôtel de Sully"),
     ]
+
+
+def test_the_texts_take_the_apostrophes_of_the_app() -> None:
+    rows = [{"merimee_id": "PA1", "wikidata_qid": None, "tagline_fr": None}]
+    asked = anecdote_files.Question("Qu'a-t-il ?", "L'or", ["D'un", "Rien"])
+    page = anecdote_files.Page(
+        {"cle": "PA1", "lieu": "Lieu", "statut": "relu"},
+        "L'accroche",
+        [anecdote_files.Anecdote("L'arc", "C'est l'arc.", asked)],
+    )
+    bundle.add_anecdotes(rows, {"PA1": page})
+    assert rows[0]["tagline_fr"] == "L’accroche"
+    assert "'" not in rows[0]["anecdotes"]
+    assert "C’est l’arc." in rows[0]["anecdotes"]
+
+
+def test_places_get_their_anecdotes_and_their_quiz() -> None:
+    rows = [
+        {"merimee_id": "PA1", "wikidata_qid": None, "tagline_fr": None},
+        {"merimee_id": None, "wikidata_qid": "Q2", "tagline_fr": None},
+    ]
+    asked = anecdote_files.Question("Qui ?", "Le roi", ["La reine", "Personne"])
+    page = anecdote_files.Page(
+        {"cle": "PA1", "lieu": "Lieu", "statut": "à relire"},
+        "Une accroche",
+        [
+            anecdote_files.Anecdote("Un", "Texte.", asked, ["Doute : à voir"]),
+            anecdote_files.Anecdote("Deux", "Autre texte."),
+        ],
+    )
+    assert bundle.add_anecdotes(rows, {"PA1": page}) == 1
+    assert rows[0]["tagline_fr"] == "Une accroche"
+    assert json.loads(rows[0]["anecdotes"]) == [
+        {
+            "title": "Un",
+            "text": "Texte.",
+            "question": {
+                "question": "Qui ?",
+                "answer": "Le roi",
+                "wrong": ["La reine", "Personne"],
+            },
+        },
+        {"title": "Deux", "text": "Autre texte.", "question": None},
+    ]
+    assert rows[1]["tagline_fr"] is None
 
 
 def test_places_get_their_story_page_with_its_sources() -> None:
@@ -505,6 +557,7 @@ def run_main(folder: Path, out: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         "CHECKS_PARQUET": out / "reference_photo_checks.parquet",
         "RARITY_PARQUET": out / "rarity.parquet",
         "STORIES_DIR": out / "stories",
+        "ANECDOTES_DIR": out / "anecdotes",
         "SERIES_PARQUET": out / "series.parquet",
         "SERIES_MEMBERS_PARQUET": out / "series_members.parquet",
         "EMBEDDINGS_PARQUET": out / "int8-crop.parquet",
