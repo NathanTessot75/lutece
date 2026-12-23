@@ -4,16 +4,9 @@ import { DRAWN_PLACES } from '@/features/monuments/drawings';
 // choose one, followed by a number.
 const WORDS = [
   'Flâneur',
-  'Badaud',
-  'Gavroche',
   'Arpenteur',
-  'Promeneur',
   'Lutécien',
   'Bouquiniste',
-  'Gargouille',
-  'Réverbère',
-  'Moineau',
-  'Titi',
   'Vadrouilleur',
 ] as const;
 
