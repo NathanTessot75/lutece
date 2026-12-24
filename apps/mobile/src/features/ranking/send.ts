@@ -80,9 +80,15 @@ export async function joinLeaderboards(
   if (error) {
     throw error;
   }
+}
+
+/** Whether the server still has the profile of the player. */
+async function isIn(client: SupabaseClient, id: string): Promise<boolean> {
+  const { data, error } = await client.from('profiles').select('id').eq('id', id).maybeSingle();
   if (error) {
     throw error;
   }
+  return data !== null;
 }
 
 /**
@@ -94,9 +100,21 @@ export async function sendRankings(
   client: SupabaseClient,
   db: SQLiteDatabase,
   keepGoing: () => boolean,
+  username: string,
   avatar: string | null = null,
 ): Promise<void> {
   const id = await signedInPlayer(client);
+  // The server lost the player, or their session was lost and this is a new
+  // account: they come back under their name, and send everything again.
+  if (!(await isIn(client, id))) {
+    if (!keepGoing()) {
+      return;
+    }
+    // Forgotten first: were the app closed in between, sending twice does no
+    // harm, while a capture taken for sent would never leave.
+    await forgetRanked(db);
+    await joinLeaderboards(client, username, avatar);
+  }
   // The picture is sent at each round, so that a change made offline arrives.
   // A server that does not know it (an older server, a place it lacks) keeps
   // the one it has: the captures go all the same.

@@ -65,6 +65,7 @@ export function RankingProvider({ children }: { children: ReactNode }) {
   const [round, setRound] = useState(0);
   // Read while sending: the player may leave on the way.
   const taking = useRef(false);
+  const called = useRef('');
   const picture = useRef<string | null>(null);
   // The pseudonym of a player who joins once there is a network.
   const wanted = useRef<string | null>(null);
@@ -79,7 +80,7 @@ export function RankingProvider({ children }: { children: ReactNode }) {
     try {
       do {
         again.current = false;
-        await sendRankings(client, db, () => taking.current, picture.current);
+        await sendRankings(client, db, () => taking.current, called.current, picture.current);
       } while (again.current && taking.current);
       setFailed(null);
     } catch (error) {
@@ -111,6 +112,7 @@ export function RankingProvider({ children }: { children: ReactNode }) {
   const enter = async (name: string) => {
     wanted.current = null;
     taking.current = true;
+    called.current = name;
     await setSetting(db, USERNAME, name);
     await setSetting(db, CONSENT, LEADERBOARD_CONSENT_VERSION);
     await setSetting(db, WANTED, '');
@@ -146,6 +148,7 @@ export function RankingProvider({ children }: { children: ReactNode }) {
       getSetting(db, WANTED),
     ]).then(async ([agreed, name, place, waiting]) => {
       taking.current = agreed === LEADERBOARD_CONSENT_VERSION && Boolean(name);
+      called.current = name ?? '';
       setUsername(taking.current ? name : null);
       // A player in before the pictures gets one, sent with the next captures.
       const chosen = place ?? (taking.current ? randomAvatar() : null);
@@ -214,6 +217,7 @@ export function RankingProvider({ children }: { children: ReactNode }) {
       return;
     }
     await joinLeaderboards(supabase, name);
+    called.current = name;
     await setSetting(db, USERNAME, name);
     setUsername(name);
   };
