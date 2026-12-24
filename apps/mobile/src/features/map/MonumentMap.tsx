@@ -250,8 +250,11 @@ export function MonumentMap() {
         }}
         onRegionChangeComplete={showRegion}
         onUserLocationChange={({ nativeEvent }) => {
-          if (nativeEvent.coordinate) {
-            locate(nativeEvent.coordinate);
+          const { coordinate } = nativeEvent;
+          // As it opens, the map says 0, 0 while it does not know the position:
+          // taken for true, the player would be far from Paris.
+          if (coordinate && (coordinate.latitude !== 0 || coordinate.longitude !== 0)) {
+            locate(coordinate);
           }
         }}
       >
