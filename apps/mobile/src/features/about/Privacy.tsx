@@ -5,9 +5,10 @@ import { useContribution } from '@/features/contribute/ContributeProvider';
 import { useRanking } from '@/features/ranking/RankingProvider';
 import { useTheme } from '@/lib/theme';
 
-import { Lead, Paragraph, Part, SourceRow } from './Prose';
+import { Lead, PageRow, Paragraph, Part, SourceRow } from './Prose';
+import { PUBLISHER } from './publisher';
 
-/** What Lutèce does with the data of the player, and what it never does. */
+/** What Lutèce sends, to whom, for how long, and the rights of the player: what the law and Apple ask for, no more. */
 export function Privacy() {
   const theme = useTheme();
   const router = useRouter();
@@ -20,107 +21,48 @@ export function Privacy() {
       contentContainerStyle={styles.content}
     >
       <Lead>
-        Lutèce se joue sans compte. Votre collection et vos photos restent sur votre téléphone ;
-        seules vos captures partent, pour les classements, que vous pouvez quitter.
+        Lutèce se joue sans compte, sans publicité et sans suivi. Votre position n’est lue que
+        lorsque l’app est ouverte.
       </Lead>
-
-      <Part title="Sur votre téléphone">
-        <Paragraph>
-          Votre collection, vos photos, vos badges et vos réglages restent dans l’app. Supprimer
-          l’app les efface.
-        </Paragraph>
-      </Part>
-
-      <Part title="Votre position">
-        <Paragraph>
-          Lutèce ne lit votre position que lorsque l’app est ouverte : pour la carte, les distances
-          et la vérification d’une capture. Elle n’est enregistrée qu’au moment d’une capture, avec
-          elle. Aucun suivi en arrière-plan.
-        </Paragraph>
-      </Part>
-
-      <Part title="La caméra et la boussole">
-        <Paragraph>
-          La caméra sert à photographier le monument que vous visez, et la boussole à savoir dans
-          quelle direction. La reconnaissance du monument se fait sur le téléphone : la photo ne
-          part pas pour cela.
-        </Paragraph>
-      </Part>
 
       {ranking.available && (
         <Part title="Les classements">
           <Paragraph>
-            Vous y entrez en choisissant votre pseudo au premier lancement, ou plus tard ; vous le
-            changez dans Profil. Partent votre pseudo, le lieu dont le dessin est votre photo de
-            profil et, pour chaque capture, le monument, l’heure, votre position
-            et ce que Lutèce a mesuré, pour vérifier que vous étiez sur place ; et un nombre tiré au
-            hasard qui choisit votre lieu du jour. Les autres joueurs ne voient que votre nom,
-            votre photo de profil et vos points. Quitter les classements efface tout
-            cela du serveur, et Lutèce ne vous y remet pas.
+            Lutèce envoie votre pseudo, votre photo de profil, vos quiz, vos signalements, le tirage
+            de votre lieu du jour et, pour chaque capture, le lieu, l’heure, votre position et ce
+            qui sert à la vérifier. Les autres joueurs ne voient que votre pseudo, votre photo de
+            profil et vos points. Quitter les classements efface tout.
           </Paragraph>
-          <SourceRow
-            source={{
-              name: 'Classements',
-              what: 'Voir où en sont vos captures, quitter, ou revenir.',
-            }}
-            onPress={() => router.push('/leaderboard')}
-          />
+          <PageRow title="Classements" onPress={() => router.push('/leaderboard')} />
         </Part>
       )}
 
       {contribution.available && (
         <Part title="Vos photos, si vous les contribuez">
           <Paragraph>
-            Partent vos photos de capture, réduites, avec l’heure, votre position et votre cap au
-            moment de la photo. Seul le développeur de Lutèce les voit, pour améliorer la
-            reconnaissance. Vous pouvez arrêter et les supprimer à tout moment.
+            Elles partent avec l’heure, votre position et votre cap, pour améliorer la
+            reconnaissance. Seul le développeur les voit.
           </Paragraph>
-          <SourceRow
-            source={{
-              name: 'Contribuer mes photos',
-              what: 'Activer, arrêter, ou supprimer vos photos envoyées.',
-            }}
-            onPress={() => router.push('/contribute')}
-          />
+          <PageRow title="Contribuer mes photos" onPress={() => router.push('/contribute')} />
         </Part>
       )}
 
-      {(ranking.available || contribution.available) && (
-        <Part title="Où vont ces données">
-          <Paragraph>
-            Sur un serveur Supabase en Europe, à Paris. Un identifiant anonyme, sans nom ni adresse
-            e-mail, relie vos envois à ce téléphone.
-          </Paragraph>
-        </Part>
-      )}
-
-      <Part title="Les autres services">
+      <Part title="Où vont ces données">
         <Paragraph>
-          La carte vient d’Apple Plans et certaines photos de référence s’affichent depuis
-          Wikimedia Commons : comme pour un site web, ces services reçoivent alors les demandes de
-          votre téléphone.
+          {ranking.available || contribution.available
+            ? 'Chez Supabase, à Paris, sous un identifiant anonyme. Elles y restent jusqu’à ce que vous les effaciez. '
+            : ''}
+          Apple (la carte) et Wikimedia (des photos) reçoivent aussi les demandes de votre
+          téléphone.
         </Paragraph>
       </Part>
 
-      <Part title="Ce que Lutèce ne fait pas">
+      <Part title="Vos droits">
         <Paragraph>
-          Pas de publicité, pas de mesure d’audience, pas de suivi d’une app à l’autre, et aucune
-          donnée vendue ni partagée.
+          Responsable : {PUBLISHER.name}. Écrivez-lui pour consulter, corriger ou effacer vos
+          données. Vous pouvez aussi saisir la CNIL.
         </Paragraph>
-      </Part>
-
-      <Part title="Une question ?">
-        <Paragraph>
-          Écrivez au développeur de Lutèce sur la page GitHub du projet, en ouvrant un ticket. Les
-          tickets sont publics : n’y mettez pas d’informations personnelles.
-        </Paragraph>
-        <SourceRow
-          source={{
-            name: 'Lutèce sur GitHub',
-            what: 'Ouvrir un ticket pour poser une question ou signaler un problème.',
-            url: 'https://github.com/NathanTessot75/lutece/issues',
-          }}
-        />
+        <SourceRow source={{ name: PUBLISHER.email, url: `mailto:${PUBLISHER.email}` }} />
       </Part>
     </ScrollView>
   );

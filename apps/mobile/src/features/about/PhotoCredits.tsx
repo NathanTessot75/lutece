@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 import { Linking, Pressable, SectionList, StyleSheet, View } from 'react-native';
 
 import { type PhotoCredit, listPhotoCredits } from '@/db/monuments';
-import { formatCount } from '@/lib/format';
 import { TILE_RADIUS } from '@/lib/surface';
 import { useTheme } from '@/lib/theme';
 import { Text } from '@/lib/typography';
@@ -40,11 +39,9 @@ export function PhotoCredits() {
   const theme = useTheme();
   const db = useSQLiteContext();
   const [places, setPlaces] = useState<Place[] | null>(null);
-  const [count, setCount] = useState(0);
 
   useEffect(() => {
     void listPhotoCredits(db).then((credits) => {
-      setCount(credits.length);
       setPlaces(byPlace(credits));
     });
   }, [db]);
@@ -59,9 +56,7 @@ export function PhotoCredits() {
       stickySectionHeadersEnabled={false}
       ListHeaderComponent={
         <Text style={[styles.lead, { color: theme.text }]}>
-          {places === null
-            ? ' '
-            : `${formatCount(count)} photos de Wikimedia Commons, lieu par lieu. Touchez-en une pour voir sa page, avec sa licence complète.`}
+          Touchez une photo pour voir sa page et sa licence.
         </Text>
       }
       renderSectionHeader={({ section }) => (

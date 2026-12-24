@@ -31,7 +31,7 @@ export function Paragraph({ children }: { children: ReactNode }) {
 type Source = {
   name: string;
   /** What Lutèce takes from it. */
-  what: string;
+  what?: string;
   licence?: string;
   /** Where it lives on the web; without it, the row leads to a page of the app. */
   url?: string;
@@ -53,7 +53,7 @@ export function SourceRow({ source, onPress }: { source: Source; onPress?: () =>
       ]}
       onPress={onPress ?? (url === undefined ? undefined : () => void Linking.openURL(url))}
       accessibilityRole={onPress === undefined ? 'link' : 'button'}
-      accessibilityLabel={`${source.name}${source.licence ? `, ${source.licence}` : ''}. ${source.what}`}
+      accessibilityLabel={[source.name, source.licence, source.what].filter(Boolean).join(', ')}
     >
       <View style={styles.sourceText}>
         <View style={styles.sourceHead}>
@@ -62,7 +62,9 @@ export function SourceRow({ source, onPress }: { source: Source; onPress?: () =>
             <Text style={[styles.licence, { color: theme.accent }]}>{source.licence}</Text>
           )}
         </View>
-        <Text style={[styles.what, { color: theme.secondaryText }]}>{source.what}</Text>
+        {source.what !== undefined && (
+          <Text style={[styles.what, { color: theme.secondaryText }]}>{source.what}</Text>
+        )}
       </View>
       <SymbolView
         name={onPress === undefined ? 'arrow.up.right' : 'chevron.right'}
@@ -73,6 +75,11 @@ export function SourceRow({ source, onPress }: { source: Source; onPress?: () =>
       />
     </Pressable>
   );
+}
+
+/** The way to another page of the app. */
+export function PageRow({ title, onPress }: { title: string; onPress: () => void }) {
+  return <SourceRow source={{ name: title }} onPress={onPress} />;
 }
 
 const styles = StyleSheet.create({

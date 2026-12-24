@@ -5,7 +5,7 @@ import { MessageCard } from '@/features/dialog/DialogCard';
 import { useDialog } from '@/features/dialog/DialogProvider';
 import { formatCount } from '@/lib/format';
 import { RAISED, TILE_RADIUS } from '@/lib/surface';
-import { type Theme, useTheme } from '@/lib/theme';
+import { useTheme } from '@/lib/theme';
 import { Toggle } from '@/lib/Toggle';
 import { Text } from '@/lib/typography';
 
@@ -13,15 +13,6 @@ import { useContribution } from './ContributeProvider';
 
 function photos(count: number): string {
   return `${formatCount(count)} ${count > 1 ? 'photos' : 'photo'}`;
-}
-
-function Section({ title, children, theme }: { title: string; children: string; theme: Theme }) {
-  return (
-    <View style={styles.section}>
-      <Text style={[styles.heading, { color: theme.text }]}>{title}</Text>
-      <Text style={[styles.note, { color: theme.secondaryText }]}>{children}</Text>
-    </View>
-  );
 }
 
 /** What contributing sends, the switch to agree, and the way to take it all back. */
@@ -36,7 +27,11 @@ export function ContributeSettings() {
     open(
       <MessageCard
         title="Supprimer vos contributions ?"
-        message={`Les ${photos(sent)} envoyées seront effacées du serveur avec leurs informations, et la contribution s’arrêtera. Votre collection reste sur le téléphone.`}
+        message={`${
+          sent > 1
+            ? `Vos ${photos(sent)} seront effacées du serveur avec leurs informations`
+            : 'Votre photo sera effacée du serveur avec ses informations'
+        }, et la contribution s’arrêtera. Votre collection reste sur le téléphone.`}
         confirm={{
           label: 'Supprimer',
           onPress: () => {
@@ -87,26 +82,16 @@ export function ContributeSettings() {
       contentContainerStyle={styles.content}
     >
       <Text style={[styles.lead, { color: theme.text }]}>
-        Envoyez vos photos pour aider Lutèce à mieux reconnaître les monuments. C’est facultatif :
-        vous pouvez arrêter et tout supprimer quand vous voulez.
+        Vos photos aident Lutèce à mieux reconnaître les monuments.
       </Text>
-      <Section title="Ce qui part" theme={theme}>
-        Chaque photo prise pour une capture ou en mode collecte, réduite à 1 600 pixels, y compris
-        celles déjà prises. Avec elle : l’heure, votre position et votre cap au moment de la photo,
-        et ce que Lutèce a reconnu. Votre position dit où vous étiez et quand.
-      </Section>
-      <Section title="Qui les reçoit" theme={theme}>
-        Le développeur de Lutèce, sur un serveur Supabase en Europe (Paris). Elles ne sont pas
-        publiques : elles servent à mesurer et à améliorer la reconnaissance.
-      </Section>
-      <Section title="Sans compte" theme={theme}>
-        Lutèce vous donne un identifiant anonyme, sans nom ni adresse e-mail, gardé sur ce
-        téléphone. Si vous supprimez l’app, vous ne pourrez plus effacer vos photos : supprimez-les
-        d’abord ici.
-      </Section>
-      <Section title="Les autres" theme={theme}>
-        Évitez de photographier des personnes de près : leur visage partirait avec la photo.
-      </Section>
+      <Text style={[styles.note, { color: theme.secondaryText }]}>
+        Les photos de vos captures partent, même celles déjà faites, avec l’heure, votre position et
+        votre cap. Seul le développeur les voit.
+      </Text>
+      <Text style={[styles.note, { color: theme.secondaryText }]}>
+        Évitez les visages de près. Avant de supprimer l’app, effacez vos photos ici : après, vous ne
+        pourrez plus.
+      </Text>
       <Pressable
         style={[styles.group, styles.switchRow, { backgroundColor: theme.surface }]}
         onPress={() => void setEnabled(!enabled)}
@@ -147,7 +132,6 @@ const styles = StyleSheet.create({
   content: { padding: 16, gap: 12 },
   lead: { fontSize: 16, lineHeight: 22 },
   section: { gap: 4 },
-  heading: { fontSize: 15, fontWeight: '600' },
   note: { fontSize: 14, lineHeight: 20 },
   group: { borderRadius: TILE_RADIUS, ...RAISED },
   switchRow: {

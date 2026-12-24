@@ -116,15 +116,6 @@ function PeriodSwitch({
   );
 }
 
-function Section({ title, children, theme }: { title: string; children: string; theme: Theme }) {
-  return (
-    <View style={styles.section}>
-      <Text style={[styles.heading, { color: theme.text }]}>{title}</Text>
-      <Text style={[styles.note, { color: theme.secondaryText }]}>{children}</Text>
-    </View>
-  );
-}
-
 /** What taking part means, a pseudonym, and the switch to join. */
 function Join({ theme }: { theme: Theme }) {
   const { join } = useRanking();
@@ -160,24 +151,15 @@ function Join({ theme }: { theme: Theme }) {
       keyboardShouldPersistTaps="handled"
     >
       <Text style={[styles.lead, { color: theme.text }]}>
-        Comparez vos points avec ceux des autres joueurs, pour tout Paris et par arrondissement.
-        C’est facultatif.
+        Comparez vos points avec ceux des autres joueurs.
       </Text>
-      <Section title="Ce qui part" theme={theme}>
-        Pour chaque capture : le monument, l’heure, votre position et ce que Lutèce a mesuré, pour
-        vérifier que vous étiez sur place. Pas vos photos : elles ne partent que si vous
-        contribuez. Vos captures déjà faites partent aussi.
-      </Section>
-      <Section title="Qui voit quoi" theme={theme}>
-        Les autres joueurs voient votre nom, votre photo de profil et vos points, jamais où ni
-        quand vous avez capturé. Le développeur de Lutèce voit tout, pour vérifier les captures
-        douteuses : elles ne comptent qu’une fois validées.
-      </Section>
-      <Section title="Sans compte" theme={theme}>
-        Votre inscription est liée à ce téléphone : si vous en changez ou si vous supprimez l’app,
-        vous repartez de zéro. Vous pouvez quitter les classements quand vous voulez, votre nom
-        et vos captures sont alors effacés du serveur.
-      </Section>
+      <Text style={[styles.note, { color: theme.secondaryText }]}>
+        Lutèce envoie vos captures, avec l’heure et votre position pour les vérifier, et vos quiz.
+        Les autres ne voient que votre pseudo, votre photo de profil et vos points.
+      </Text>
+      <Text style={[styles.note, { color: theme.secondaryText }]}>
+        Vous pouvez quitter et tout effacer quand vous voulez.
+      </Text>
       <TextInput
         style={[styles.input, { backgroundColor: theme.surface, color: theme.text }]}
         value={name}
@@ -474,7 +456,6 @@ const styles = StyleSheet.create({
   content: { padding: 16, gap: 12 },
   lead: { fontSize: 16, lineHeight: 22 },
   section: { gap: 4 },
-  heading: { fontSize: 15, fontWeight: '600' },
   note: { fontSize: 14, lineHeight: 20 },
   input: {
     borderRadius: 14,
