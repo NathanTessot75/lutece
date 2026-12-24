@@ -3,7 +3,7 @@ import { Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { SQLiteProvider } from 'expo-sqlite';
 import { Suspense, useEffect } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { BUNDLE_ASSET, BUNDLE_DATABASE_NAME, removeStaleBundles } from '@/db/bundle';
@@ -29,13 +29,10 @@ function groupOptions({ route }: { route: { params?: object } }) {
   return { headerShown: params?.sheet !== '1' };
 }
 
+/** Under the launch screen, until there is something to show. */
 function Loading() {
   const theme = useTheme();
-  return (
-    <View style={[styles.loading, { backgroundColor: theme.background }]}>
-      <ActivityIndicator />
-    </View>
-  );
+  return <View style={[styles.root, { backgroundColor: theme.background }]} />;
 }
 
 export default function RootLayout() {
@@ -108,10 +105,5 @@ export default function RootLayout() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-  },
-  loading: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });

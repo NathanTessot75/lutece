@@ -1,11 +1,12 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { listMonumentsByIds } from '@/db/monuments';
 import { formatCount, formatDate } from '@/lib/format';
 import { useTheme } from '@/lib/theme';
+import { Toggle } from '@/lib/Toggle';
 
 import { useContribution } from '@/features/contribute/ContributeProvider';
 import { Text } from '@/lib/typography';
@@ -53,11 +54,7 @@ export function CollectSettings() {
         accessibilityState={{ checked: enabled }}
       >
         <Text style={[styles.title, { color: theme.text }]}>Mode collecte</Text>
-        <Switch
-          value={enabled}
-          onValueChange={(next) => void setEnabled(next)}
-          trackColor={{ true: theme.accent }}
-        />
+        <Toggle on={enabled} />
       </Pressable>
       <Text style={[styles.note, { color: theme.secondaryText }]}>
         Chaque photo prise depuis l’écran de capture devient un exemple du jeu de test : Lutèce

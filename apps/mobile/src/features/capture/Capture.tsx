@@ -4,7 +4,7 @@ import * as Haptics from 'expo-haptics';
 import { useSQLiteContext } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, StyleSheet, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -35,8 +35,9 @@ import { parseFootprint } from '@/features/map/footprint';
 import { type Look, lookAtAll } from '@/features/recognition/likeness';
 import { embedPhoto, openModel } from '@/features/recognition/model';
 import { type CompassReading, type Position, useLocationAccess } from '@/lib/location';
+import { Spinner } from '@/lib/Spinner';
 import { useTabBarHidden, useTabBarRoom } from '@/lib/tabBar';
-import { useTheme } from '@/lib/theme';
+import { NIGHT, useTheme } from '@/lib/theme';
 import { Text } from '@/lib/typography';
 
 import { coneHalfWidth } from './candidates';
@@ -111,7 +112,7 @@ function Checking() {
       accessibilityLabel="On compare votre photo"
     >
       <View style={styles.checkingPill}>
-        <ActivityIndicator color="#FFFFFF" />
+        <Spinner size={20} color={NIGHT.gold} ring="rgba(255, 255, 255, 0.25)" />
         <Text style={styles.checkingText}>On compare votre photo…</Text>
       </View>
     </Animated.View>

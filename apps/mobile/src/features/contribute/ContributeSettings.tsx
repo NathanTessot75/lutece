@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { MessageCard } from '@/features/dialog/DialogCard';
 import { useDialog } from '@/features/dialog/DialogProvider';
 import { formatCount } from '@/lib/format';
 import { RAISED, TILE_RADIUS } from '@/lib/surface';
 import { type Theme, useTheme } from '@/lib/theme';
+import { Toggle } from '@/lib/Toggle';
 import { Text } from '@/lib/typography';
 
 import { useContribution } from './ContributeProvider';
@@ -114,12 +115,7 @@ export function ContributeSettings() {
         accessibilityState={{ checked: enabled, disabled: erasing }}
       >
         <Text style={[styles.title, { color: theme.text }]}>Contribuer mes photos</Text>
-        <Switch
-          value={enabled}
-          onValueChange={(next) => void setEnabled(next)}
-          disabled={erasing}
-          trackColor={{ true: theme.accent }}
-        />
+        <Toggle on={enabled} />
       </Pressable>
       {status !== null && <Text style={[styles.status, { color: theme.text }]}>{status}</Text>}
       {enabled && failed !== null && !sending && (
