@@ -20,7 +20,8 @@ const PROGRESS_DELAY_MS = 500;
 const BADGES_DELAY_MS = 750;
 const ACTIONS_DELAY_MS = 950;
 const BADGE_ICON_SIZE = 56;
-const GLASS = 'rgba(36, 40, 45, 0.78)';
+/** Glass over the photo: the night, half transparent. */
+export const GLASS = 'rgba(36, 40, 45, 0.78)';
 
 /** A line of the account: what brought points, and how many. */
 export type Gain = { label: string; value: string };
