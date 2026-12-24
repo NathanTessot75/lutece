@@ -26,8 +26,7 @@ type Props = {
 
 /**
  * The tabs of the app, side by side. Those of Expo put the page in front over
- * the others each time it changes: iOS then loses the finger that is on them,
- * and lays the large title of a page that slides away out without its margin.
+ * the others each time it changes: iOS then loses the finger that is on them.
  * Here, nothing moves but the slide.
  */
 function PagesNavigator({ id, children, tabBar }: Props) {

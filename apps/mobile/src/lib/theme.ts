@@ -2,8 +2,6 @@ import { DefaultTheme } from 'expo-router';
 
 import type { RarityTier } from '@/db/monuments';
 
-import { fonts } from './typography';
-
 export type Theme = {
   background: string;
   surface: string;
@@ -116,7 +114,7 @@ export function useTheme(): Theme {
   return LIGHT;
 }
 
-/** The navigation bars and tab bar in the colours and faces of the app. */
+/** What the navigation draws behind the pages, in the colours of the app. */
 export function useNavigationTheme(): typeof DefaultTheme {
   return {
     ...DefaultTheme,
@@ -127,12 +125,6 @@ export function useNavigationTheme(): typeof DefaultTheme {
       card: LIGHT.background,
       text: LIGHT.text,
       border: LIGHT.separator,
-    },
-    fonts: {
-      regular: { fontFamily: fonts.regular, fontWeight: 'normal' },
-      medium: { fontFamily: fonts.medium, fontWeight: 'normal' },
-      bold: { fontFamily: fonts.bold, fontWeight: 'normal' },
-      heavy: { fontFamily: fonts.heavy, fontWeight: 'normal' },
     },
   };
 }

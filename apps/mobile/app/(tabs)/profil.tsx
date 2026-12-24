@@ -1,20 +1,20 @@
 import Constants from 'expo-constants';
-import { Stack, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { Animated, StyleSheet } from 'react-native';
 
 import { BadgeStrip } from '@/features/badges/BadgeStrip';
 import { useContribution } from '@/features/contribute/ContributeProvider';
-import { HeaderArt } from '@/features/navigation/HeaderArt';
 import { LinkRow } from '@/features/navigation/LinkRow';
+import { PageHeader } from '@/features/navigation/PageHeader';
 import { PageScroll } from '@/features/navigation/Pager';
-import { Stone, useStone } from '@/features/navigation/Stone';
+import { Stone, StoneTop, useStone } from '@/features/navigation/Stone';
 import { PlayerCard } from '@/features/profile/PlayerCard';
 import { useTabBarInsets } from '@/lib/tabBar';
 import { useTheme } from '@/lib/theme';
 import { Text } from '@/lib/typography';
 
 // The fountain of the Observatoire, its four figures raising the globe.
-const HEADER_ART: number = require('../../../assets/headers/profil.webp');
+const HEADER_ART: number = require('../../assets/headers/profil.webp');
 
 function Heading({ children }: { children: string }) {
   const theme = useTheme();
@@ -30,19 +30,17 @@ export default function ProfileScreen() {
   const contribution = useContribution();
   return (
     <>
-      <Stack.Screen options={{ title: 'Profil', headerLargeTitle: true }} />
+      <Stone />
       <PageScroll>
         <Animated.ScrollView
-          style={{ backgroundColor: theme.background }}
           contentContainerStyle={styles.content}
           contentInsetAdjustmentBehavior="automatic"
           {...tabBarInsets}
           onScroll={stone.onScroll}
           scrollEventThrottle={16}
         >
-          <Stone offset={stone.offset} />
           {/* A little smaller and lower than elsewhere: the globe just under the status bar, the jets above the first card. */}
-          <HeaderArt source={HEADER_ART} title="Profil" focus={0.6} height={180} foot={52} />
+          <PageHeader title="Profil" source={HEADER_ART} focus={0.6} height={180} foot={52} />
           <PlayerCard />
           <BadgeStrip />
 
@@ -77,6 +75,7 @@ export default function ProfileScreen() {
           </Text>
         </Animated.ScrollView>
       </PageScroll>
+      <StoneTop offset={stone.offset} />
     </>
   );
 }
@@ -84,7 +83,6 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   content: {
     gap: 10,
-    paddingTop: 8,
   },
   heading: {
     fontSize: 13,

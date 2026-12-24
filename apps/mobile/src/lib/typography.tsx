@@ -72,10 +72,3 @@ export function Text({ style, children, ...props }: TextProps & { children?: Rea
     </Nested>
   );
 }
-
-/** The faces of the navigation bars: their titles as the titles of the app. */
-export const HEADER_FACES = {
-  headerTitleStyle: { fontFamily: fonts.title },
-  headerLargeTitleStyle: { fontFamily: fonts.title },
-  headerBackTitleStyle: { fontFamily: fonts.regular },
-};

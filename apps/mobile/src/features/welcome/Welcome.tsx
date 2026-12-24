@@ -11,7 +11,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Stone, useStone } from '@/features/navigation/Stone';
+import { Stone } from '@/features/navigation/Stone';
 import { useRanking } from '@/features/ranking/RankingProvider';
 import { useTheme } from '@/lib/theme';
 
@@ -51,7 +51,6 @@ export function Welcome({ onDone, onClose }: Props) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const still = useReducedMotion();
-  const stone = useStone();
   const { available, username } = useRanking();
   // A build that knows no server has no leaderboard to be named in. A player who
   // left the leaderboard and sees these pages again is not brought back into it.
@@ -96,7 +95,7 @@ export function Welcome({ onDone, onClose }: Props) {
   return (
     <GestureDetector gesture={Gesture.Race(back, on)}>
       <View style={[styles.screen, { backgroundColor: theme.background }]}>
-        <Stone offset={stone.offset} />
+        <Stone />
         {/* As wide as its pages: what is out of its bounds, iOS neither touches nor reads out. */}
         <Animated.View style={[styles.track, { width: pages.length * width }, sliding]}>
           {pages.map((name, place) => {

@@ -253,8 +253,7 @@ export function Page({ name, focused, ready, goTo, children }: PageProps) {
     if (other.get() === index) {
       return { opacity: 1, transform: [{ translateX: x.get() + side.get() * width }] };
     }
-    // Unseen but in its place: laid out beyond the side of the screen, its
-    // large title would lose its margin.
+    // Unseen but in its place: iOS lays it out as it will be shown.
     return { opacity: 0, transform: [{ translateX: 0 }] };
   });
   // The map and the camera are not drawn for nothing: they are taken off the
