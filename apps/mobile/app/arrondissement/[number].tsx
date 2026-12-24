@@ -16,7 +16,7 @@ export default function ArrondissementScreen() {
   const title = group ? formatArrondissement(group.arrondissement) : '';
   return (
     <View style={styles.screen}>
-      <Stack.Screen options={{ title, headerBackButtonDisplayMode: 'minimal' }} />
+      <Stack.Screen options={{ title }} />
       {group !== undefined && (
         <GroupPage title={inSheet ? title : undefined} description={null} ids={group.ids} />
       )}

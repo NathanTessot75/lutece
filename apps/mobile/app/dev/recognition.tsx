@@ -13,7 +13,7 @@ export default function RecognitionCheckScreen() {
   }
   return (
     <>
-      <Stack.Screen options={{ title: 'Vérification du modèle', headerBackTitle: 'Retour' }} />
+      <Stack.Screen options={{ title: 'Vérification du modèle' }} />
       <ModelCheck runAtOnce={run === '1'} />
     </>
   );

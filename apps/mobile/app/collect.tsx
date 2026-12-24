@@ -6,7 +6,7 @@ import { CollectSettings } from '@/features/collect/CollectSettings';
 export default function CollectScreen() {
   return (
     <>
-      <Stack.Screen options={{ title: 'Mode collecte', headerBackTitle: 'Retour' }} />
+      <Stack.Screen options={{ title: 'Mode collecte' }} />
       <CollectSettings />
     </>
   );

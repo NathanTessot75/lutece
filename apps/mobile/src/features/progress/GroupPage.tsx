@@ -58,7 +58,7 @@ function Row({ monument, capture, theme, onOpen }: RowProps) {
 }
 
 type Props = {
-  /** Written at the top of the page when no navigation bar shows it. */
+  /** Written at the top of the page when no bar shows it. */
   title?: string;
   /** What the group gathers; none for an arrondissement. */
   description: string | null;

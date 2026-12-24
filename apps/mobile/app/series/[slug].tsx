@@ -12,7 +12,7 @@ export default function SeriesScreen() {
   const series = useGroups()?.series.find((one) => one.slug === slug);
   return (
     <View style={styles.screen}>
-      <Stack.Screen options={{ title: series?.name ?? '', headerBackButtonDisplayMode: 'minimal' }} />
+      <Stack.Screen options={{ title: series?.name ?? '' }} />
       {series !== undefined && (
         <SeriesCatalogue
           title={inSheet ? series.name : undefined}

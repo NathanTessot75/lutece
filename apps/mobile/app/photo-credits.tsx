@@ -5,7 +5,7 @@ import { PhotoCredits } from '@/features/about/PhotoCredits';
 export default function PhotoCreditsScreen() {
   return (
     <>
-      <Stack.Screen options={{ title: 'Auteurs des photos', headerBackTitle: 'Retour' }} />
+      <Stack.Screen options={{ title: 'Auteurs des photos' }} />
       <PhotoCredits />
     </>
   );

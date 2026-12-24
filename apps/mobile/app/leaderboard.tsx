@@ -5,7 +5,7 @@ import { Leaderboard } from '@/features/ranking/Leaderboard';
 export default function LeaderboardScreen() {
   return (
     <>
-      <Stack.Screen options={{ title: 'Classement', headerBackTitle: 'Retour' }} />
+      <Stack.Screen options={{ title: 'Classement' }} />
       <Leaderboard />
     </>
   );

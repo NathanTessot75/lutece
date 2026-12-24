@@ -5,7 +5,7 @@ import { BadgeBook } from '@/features/badges/BadgeBook';
 export default function BadgesScreen() {
   return (
     <>
-      <Stack.Screen options={{ title: 'Badges', headerBackTitle: 'Retour' }} />
+      <Stack.Screen options={{ title: 'Badges' }} />
       <BadgeBook />
     </>
   );

@@ -14,7 +14,7 @@ import { CatalogueHero } from './CatalogueHero';
 import { type Entry, numberPlaces, rows } from './catalogue';
 
 type Props = {
-  /** Written at the top of the page when no navigation bar shows it. */
+  /** Written at the top of the page when no bar shows it. */
   title?: string;
   ids: readonly string[];
 };

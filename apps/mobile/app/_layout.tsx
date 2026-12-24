@@ -13,17 +13,18 @@ import { CollectProvider } from '@/features/collect/CollectProvider';
 import { CapturesProvider } from '@/features/collection/CapturesProvider';
 import { ContributeProvider } from '@/features/contribute/ContributeProvider';
 import { DialogProvider } from '@/features/dialog/DialogProvider';
+import { PageBar } from '@/features/navigation/PageBar';
 import { RankingProvider } from '@/features/ranking/RankingProvider';
 import { WelcomeGate } from '@/features/welcome/WelcomeGate';
 import { useNavigationTheme, useTheme } from '@/lib/theme';
-import { FONT_ASSETS, HEADER_FACES } from '@/lib/typography';
+import { FONT_ASSETS } from '@/lib/typography';
 
 // The launch screen stays up while the faces and the database load, instead of a
 // spinner, then fades into the first screen (WelcomeGate lifts it).
 void SplashScreen.preventAutoHideAsync();
 SplashScreen.setOptions({ duration: 300, fade: true });
 
-/** The navigation bar of a group page, hidden when it rises as a sheet. */
+/** The bar of a group page, hidden when it rises as a sheet. */
 function groupOptions({ route }: { route: { params?: object } }) {
   const params = route.params as { sheet?: string } | undefined;
   return { headerShown: params?.sheet !== '1' };
@@ -36,7 +37,6 @@ function Loading() {
 }
 
 export default function RootLayout() {
-  // The navigation bars in the colours of the screens.
   const navigationTheme = useNavigationTheme();
   const [fontsLoaded, fontsFailed] = useFonts(FONT_ASSETS);
   useEffect(() => {
@@ -67,7 +67,11 @@ export default function RootLayout() {
                       <DailyChallengeProvider>
                         <WelcomeGate>
                           <DialogProvider>
-                            <Stack screenOptions={HEADER_FACES}>
+                            <Stack
+                              screenOptions={{
+                                header: ({ options }) => <PageBar title={options.title ?? ''} />,
+                              }}
+                            >
                               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
                               {/* The page of a monument rises from the bottom, over what showed it. */}
                               <Stack.Screen
@@ -83,7 +87,7 @@ export default function RootLayout() {
                                 options={{ presentation: 'fullScreenModal', headerShown: false }}
                               />
                               {/* Opened from the page of a monument, a group rises as a sheet:
-                                  its own button lowers it, without a navigation bar. */}
+                                  its own button lowers it, without a bar. */}
                               <Stack.Screen name="series/[slug]" options={groupOptions} />
                               <Stack.Screen name="arrondissement/[number]" options={groupOptions} />
                             </Stack>
