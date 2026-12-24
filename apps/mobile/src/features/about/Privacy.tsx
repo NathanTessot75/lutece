@@ -50,9 +50,9 @@ export function Privacy() {
       {ranking.available && (
         <Part title="Les classements">
           <Paragraph>
-            Vous y êtes dès le premier lancement, sous un nom et une photo de profil tirés au
-            hasard, que vous changez dans Profil. Partent votre nom, le lieu dont le dessin
-            est votre photo de profil et, pour chaque capture, le monument, l’heure, votre position
+            Vous y entrez en choisissant votre pseudo au premier lancement, ou plus tard ; vous le
+            changez dans Profil. Partent votre pseudo, le lieu dont le dessin est votre photo de
+            profil et, pour chaque capture, le monument, l’heure, votre position
             et ce que Lutèce a mesuré, pour vérifier que vous étiez sur place ; et un nombre tiré au
             hasard qui choisit votre lieu du jour. Les autres joueurs ne voient que votre nom,
             votre photo de profil et vos points. Quitter les classements efface tout

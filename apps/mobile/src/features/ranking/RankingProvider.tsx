@@ -7,10 +7,9 @@ import { getSetting, setSetting } from '@/db/settings';
 import { useCaptures } from '@/features/collection/CapturesProvider';
 import { supabase } from '@/lib/supabase';
 
-import { randomAvatar, randomPseudonym } from './pseudonym';
+import { randomAvatar } from './pseudonym';
 import {
   LEADERBOARD_CONSENT_VERSION,
-  PseudonymRefused,
   joinLeaderboards,
   leaveLeaderboards,
   sendRankings,
@@ -22,8 +21,8 @@ import {
 const CONSENT = 'leaderboard_consent';
 const USERNAME = 'leaderboard_username';
 const AVATAR = 'leaderboard_avatar';
-// Pseudonyms drawn before giving up until the next launch, should each be taken.
-const DRAWS = 5;
+// The pseudonym chosen without network, until the server has it.
+const WANTED = 'leaderboard_wanted';
 
 type Ranking = {
   /** Whether this build knows a server to send to. */
@@ -35,6 +34,8 @@ type Ranking = {
   /** Take the drawing of a place as picture. */
   chooseAvatar: (place: string) => Promise<void>;
   join: (username: string) => Promise<void>;
+  /** Join under this pseudonym as soon as there is a network. */
+  joinLater: (username: string) => Promise<void>;
   /** Change the pseudonym of a player already in. */
   rename: (username: string) => Promise<void>;
   leave: () => Promise<void>;
@@ -64,8 +65,8 @@ export function RankingProvider({ children }: { children: ReactNode }) {
   // Read while sending: the player may leave on the way.
   const taking = useRef(false);
   const picture = useRef<string | null>(null);
-  // A player who has never been in nor left: the app puts them in.
-  const undecided = useRef(false);
+  // The pseudonym of a player who joins once there is a network.
+  const wanted = useRef<string | null>(null);
   const running = useRef<Promise<void> | null>(null);
   // Something new came while sending: one more round once it is over.
   const again = useRef(false);
@@ -106,32 +107,29 @@ export function RankingProvider({ children }: { children: ReactNode }) {
     await setSetting(db, AVATAR, place);
   };
 
-  // Every player is in the leaderboards from the start, under a pseudonym
-  // and a picture drawn at random, which they change in Profil; one who left
-  // stays out. Without the network, the next launch tries again.
-  const joinOnTheirBehalf = async (client: NonNullable<typeof supabase>) => {
-    undecided.current = false;
-    const place = picture.current ?? randomAvatar();
-    for (let draw = 0; draw < DRAWS; draw += 1) {
-      const name = randomPseudonym();
-      try {
-        await joinLeaderboards(client, name, place);
-      } catch (error) {
-        if (error instanceof PseudonymRefused) {
-          continue;
-        }
-        undecided.current = true;
-        return;
-      }
-      if (place !== null) {
-        await keepAvatar(place);
-      }
-      await setSetting(db, USERNAME, name);
-      await setSetting(db, CONSENT, LEADERBOARD_CONSENT_VERSION);
-      taking.current = true;
-      setUsername(name);
+  const enter = async (name: string) => {
+    wanted.current = null;
+    taking.current = true;
+    await setSetting(db, USERNAME, name);
+    await setSetting(db, CONSENT, LEADERBOARD_CONSENT_VERSION);
+    await setSetting(db, WANTED, '');
+    setUsername(name);
+  };
+
+  // The pseudonym was chosen without network, and joins with the first there is.
+  const joinAsWanted = async (client: NonNullable<typeof supabase>) => {
+    const chosen = wanted.current;
+    if (chosen === null) {
       return;
     }
+    wanted.current = null;
+    try {
+      await joinLeaderboards(client, chosen, picture.current);
+    } catch {
+      wanted.current = chosen;
+      return;
+    }
+    await enter(chosen);
   };
 
   useEffect(() => {
@@ -139,7 +137,8 @@ export function RankingProvider({ children }: { children: ReactNode }) {
       getSetting(db, CONSENT),
       getSetting(db, USERNAME),
       getSetting(db, AVATAR),
-    ]).then(async ([agreed, name, place]) => {
+      getSetting(db, WANTED),
+    ]).then(async ([agreed, name, place, waiting]) => {
       taking.current = agreed === LEADERBOARD_CONSENT_VERSION && Boolean(name);
       setUsername(taking.current ? name : null);
       // A player in before the pictures gets one, sent with the next captures.
@@ -150,8 +149,9 @@ export function RankingProvider({ children }: { children: ReactNode }) {
         picture.current = chosen;
         setAvatar(chosen);
       }
-      if (agreed === null && supabase !== null) {
-        await joinOnTheirBehalf(supabase);
+      if (!taking.current && waiting && supabase !== null) {
+        wanted.current = waiting;
+        await joinAsWanted(supabase);
       }
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per database
@@ -170,8 +170,8 @@ export function RankingProvider({ children }: { children: ReactNode }) {
       if (state === 'active' && joined) {
         send();
       }
-      if (state === 'active' && undecided.current && supabase !== null) {
-        void joinOnTheirBehalf(supabase);
+      if (state === 'active' && supabase !== null) {
+        void joinAsWanted(supabase);
       }
     });
     return () => watching.remove();
@@ -187,10 +187,14 @@ export function RankingProvider({ children }: { children: ReactNode }) {
     if (place !== null) {
       await keepAvatar(place);
     }
-    await setSetting(db, USERNAME, name);
-    await setSetting(db, CONSENT, LEADERBOARD_CONSENT_VERSION);
-    taking.current = true;
-    setUsername(name);
+    await enter(name);
+  };
+  const joinLater = async (name: string) => {
+    if (taking.current) {
+      return;
+    }
+    wanted.current = name;
+    await setSetting(db, WANTED, name);
   };
   // Kept on the phone at once, sent with the next round of captures.
   const chooseAvatar = async (place: string) => {
@@ -226,6 +230,7 @@ export function RankingProvider({ children }: { children: ReactNode }) {
         avatar,
         chooseAvatar,
         join,
+        joinLater,
         rename,
         leave,
         counts,
