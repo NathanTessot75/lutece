@@ -12,16 +12,18 @@ monuments sur une photo.
 
 ## Ce que fait l'application aujourd'hui
 
-- **394 lieux sur une carte hors ligne** : 323 monuments historiques parmi les
-  plus connus de Paris et 71 lieux célèbres non protégés.
+- **339 lieux, chacun dessiné à l'aquarelle** : 293 monuments historiques parmi
+  les plus connus de Paris et 46 lieux célèbres non protégés, sur une carte.
 - **La capture** combine la position GPS, la direction de la boussole et la
   photo. Un modèle de vision (DINOv2, 22,5 Mo) compare la photo aux photos de
   référence du lieu, sur le téléphone, sans réseau.
 - **Le jeu** : des points selon la rareté du lieu, la progression par
-  arrondissement et par série (21 séries : ponts, passages couverts…), 41
-  badges, un classement en ligne dont le serveur vérifie les captures.
-- **Les fiches** : l'histoire de chaque lieu, rédigée par un modèle de langage
-  à partir de la notice Mérimée et de l'article Wikipédia, avec ses sources.
+  arrondissement et par série (21 séries : ponts, passages couverts…), un lieu
+  du jour, 41 badges, un classement en ligne dont le serveur vérifie les
+  captures.
+- **Les anecdotes et le quiz** : quelques histoires sur chaque lieu et trois
+  questions, rédigées par un modèle de langage à partir de la notice Mérimée et
+  de l'article Wikipédia, puis relues.
 - **La contribution** : un joueur qui le veut envoie ses photos pour mesurer et
   améliorer la reconnaissance.
 
@@ -45,10 +47,10 @@ La méthode est détaillée, étape par étape et chiffres à l'appui, dans
 | | |
 |---|---|
 | Notices Mérimée à Paris | 1 878 |
-| Lieux montrés par l'app | 394 |
-| Photos de référence gardées | 4 335 |
-| Bon lieu en premier (photos de Commons) | 89,8 %, contre 33,6 % au hasard |
-| Photos refusées alors qu'elles montrent leur lieu | 4,1 % |
+| Lieux montrés par l'app | 339 |
+| Photos de référence gardées | 3 881 |
+| Bon lieu en premier (photos de Commons) | 92,0 %, contre 34,6 % au hasard |
+| Photos refusées alors qu'elles montrent leur lieu | 4,0 % |
 
 Ces mesures viennent de photos de Wikimedia Commons, plus nettes que celles
 d'un téléphone dans la rue ; le jeu de test terrain dira ce que vaut la

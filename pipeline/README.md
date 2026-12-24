@@ -1131,7 +1131,7 @@ La notoriété est celle qui a servi à choisir les monuments montrés (voir
 « Sélection des monuments montrés ») : les lectures de l'article de Wikipédia
 en français sur un an et le nombre de langues qui en ont un, chacune changée
 en place parmi les lieux, de 0 à 1, puis la moyenne des deux. Elle est
-recalculée parmi les 394 lieux de l'app, monuments et lieux non protégés
+recalculée parmi les 339 lieux de l'app, monuments et lieux non protégés
 ensemble, pour que les paliers se partagent ces lieux-là. `rarity_score` vaut
 1 moins la notoriété. Les ex æquo sont départagés par la clé (la référence
 Mérimée, ou l'élément Wikidata), pour que les paliers ne changent pas d'une
@@ -1352,9 +1352,9 @@ SHA-256 du modèle.
 
 | Table | Lignes | Contenu |
 |---|---|---|
-| `monuments` | 394 | une ligne par monument que la sélection garde (323) et par lieu non protégé (71) |
-| `photos` | 1 118 | les 3 premières photos sélectionnées de chacun, hors photos écartées (voir « Photos écartées »), avec auteur et licence |
-| `reference_vectors` | 4 335 | le vecteur de chaque photo de référence gardée, sur 8 bits (voir ci-dessous) |
+| `monuments` | 339 | une ligne par monument que la sélection garde (293) et par lieu non protégé (46) |
+| `photos` | 988 | les 3 premières photos sélectionnées de chacun, hors photos écartées (voir « Photos écartées »), avec auteur et licence |
+| `reference_vectors` | 3 881 | le vecteur de chaque photo de référence gardée, sur 8 bits (voir ci-dessous) |
 | `series` | 21 | les séries, dans l'ordre où l'app les montre (voir « Séries ») |
 | `monument_series` | 335 | les lieux de chaque série |
 | `meta` | 5 | version du contenu et effectifs |
@@ -1783,6 +1783,10 @@ photos (ressemblance de 0,42) écarte 66 % des lieux voisins et 87 % des lieux
 d'ailleurs, contre 22 % et 37 % avant. La forme `int8` du modèle fait de même
 (89,7 %).
 
+Refaite le 24 décembre 2026 sur les 339 lieux que l'app garde : 92,0 % (91,9 %
+en `int8`, 34,6 % au hasard) sur 3 869 captures, et le seuil de 0,42 refuse
+4,0 % des bonnes photos.
+
 > Ces chiffres flattent le modèle : les photos écartées le sont d'après la
 > ressemblance même que la mesure compare. Les étiquettes disent ce qui est
 > retiré (aux deux tiers au moins des photos qui ne montrent pas le
@@ -2056,7 +2060,7 @@ Nathan, qui l'a accepté (décision du 18 octobre 2026).
   provisoires (décision du 18 octobre 2026, voir « La capture avec
   l'image »). Faute de données terrain, les poids d'une somme ne pouvaient
   pas être fixés ; la régression logistique de la phase 4 les apprendra.
-- §5.5 : la rareté se calcule parmi les 394 lieux de l'app et non parmi tous
+- §5.5 : la rareté se calcule parmi les 339 lieux de l'app et non parmi tous
   les monuments, sans le nombre de photos sur Commons ni les guides, et les
   points de chaque palier sont fixés dans l'app plutôt que dans la base
   (décision du 18 octobre 2026, voir « Rareté »).
