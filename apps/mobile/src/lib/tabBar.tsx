@@ -1,5 +1,5 @@
-import { useFocusEffect } from 'expo-router';
-import { createContext, useCallback, useContext } from 'react';
+import { useRoute } from 'expo-router';
+import { createContext, useContext, useEffect } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 /** The height of the floating pill of the tabs. */
@@ -16,38 +16,44 @@ export function tabBarBottom(safeBottom: number): number {
 
 /** What the tabs give to their screens. */
 type TabBarHost = {
-  /** Ask for a tab bar in the colours of the night. */
-  setNight: (night: boolean) => void;
-  /** Ask for no tab bar at all. */
-  setHidden: (hidden: boolean) => void;
+  /** Ask for a tab bar in the colours of the night on this page of the tabs; null for none. */
+  setNightOn: (page: string | null) => void;
+  /** Ask for no tab bar at all on this page of the tabs; null to have it back. */
+  setHiddenOn: (page: string | null) => void;
 };
 
 /** The tabs give their screens a host; screens outside the tabs have none. */
 export const TabBarHostContext = createContext<TabBarHost | null>(null);
 
 /**
- * Gives the tab bar the colours of the night while the calling screen is
- * shown: on a dark screen, the tint of the light appearance cannot be seen.
+ * Gives the tab bar the colours of the night on the calling page of the tabs:
+ * on a dark screen, the tint of the light appearance cannot be seen. It keeps
+ * them under what opens over the page, or it would flash white as it rises.
  */
 export function useNightTabBar(): void {
   const host = useContext(TabBarHostContext);
-  useFocusEffect(
-    useCallback(() => {
-      host?.setNight(true);
-      return () => host?.setNight(false);
-    }, [host]),
-  );
+  const { name } = useRoute();
+  useEffect(() => {
+    host?.setNightOn(name);
+    return () => host?.setNightOn(null);
+  }, [host, name]);
 }
 
-/** Takes the tab bar away while the calling screen is shown and asks for the whole screen. */
+/**
+ * Takes the tab bar away from the calling page of the tabs, while it asks for
+ * the whole screen. What opens over the page does not bring the bar back: it
+ * would show behind the page of a monument that rises or goes down.
+ */
 export function useTabBarHidden(hidden: boolean): void {
   const host = useContext(TabBarHostContext);
-  useFocusEffect(
-    useCallback(() => {
-      host?.setHidden(hidden);
-      return () => host?.setHidden(false);
-    }, [host, hidden]),
-  );
+  const { name } = useRoute();
+  useEffect(() => {
+    if (!hidden) {
+      return;
+    }
+    host?.setHiddenOn(name);
+    return () => host?.setHiddenOn(null);
+  }, [host, hidden, name]);
 }
 
 /**

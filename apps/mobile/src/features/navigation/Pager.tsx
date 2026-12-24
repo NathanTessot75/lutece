@@ -1,11 +1,9 @@
-import type { Tabs } from 'expo-router';
-import { useIsFocused } from 'expo-router';
 import {
-  type ComponentProps,
   type ReactElement,
   type ReactNode,
   type RefObject,
   createContext,
+  useCallback,
   useContext,
   useLayoutEffect,
   useMemo,
@@ -24,17 +22,15 @@ import Animated, {
 import { Screen, ScreenContainer } from 'react-native-screens';
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 
-import { StoneWall } from './Stone';
-
 /** The tabs, from left to right. */
 export const PAGES = ['index', 'collection', 'photo', 'defis', 'profil'] as const;
 /**
- * The pages that a finger slides from one to the next. The map moves under the
- * finger, and the camera, between them, is only reached from the tab bar.
+ * The pages that a finger slides away, to the one just beside them, whichever
+ * it is. The map moves under the finger, and the camera is held still: these
+ * two are left from the tab bar.
  */
 export const SWIPED = ['collection', 'defis', 'profil'] as const;
 
-const SWIPED_INDEXES: number[] = SWIPED.map((name) => PAGES.indexOf(name));
 const NONE = -1;
 
 // From the tab bar, a page slides in quickly and settles softly.
@@ -47,13 +43,12 @@ const SLOP = 14;
 // Let go past this share of the screen, or faster than this, the next page comes.
 const HALFWAY = 0.4;
 const FLING = 450;
-// Past the first and the last page, the finger only pulls a little.
-const RESISTANCE = 0.28;
 
-/** The page after this one, or before it, under the finger. */
+/** The page after this one, or before it. */
 function pageBeside(index: number, side: number): number {
   'worklet';
-  return SWIPED_INDEXES[SWIPED_INDEXES.indexOf(index) + side] ?? NONE;
+  const beside = index + side;
+  return beside >= 0 && beside < PAGES.length ? beside : NONE;
 }
 
 type Pager = {
@@ -67,7 +62,11 @@ type Pager = {
   target: SharedValue<number>;
   /** The last page that came to rest: it stays drawn while it slides away. */
   settled: number;
-  setSettled: (index: number) => void;
+  /** The page that the finger is bringing: it is drawn before it is reached. */
+  coming: number;
+  setComing: (index: number) => void;
+  /** A page came to rest: nothing else is on its way. */
+  rest: (index: number) => void;
 };
 
 const PagerContext = createContext<Pager | null>(null);
@@ -82,33 +81,16 @@ export function PagerProvider({ children }: { children: ReactNode }) {
   const side = useSharedValue(1);
   const target = useSharedValue(NONE);
   const [settled, setSettled] = useState(NONE);
+  const [coming, setComing] = useState(NONE);
+  const rest = useCallback((index: number) => {
+    setSettled(index);
+    setComing(NONE);
+  }, []);
   const pager = useMemo(
-    () => ({ base, x, other, side, target, settled, setSettled }),
-    [base, x, other, side, target, settled],
+    () => ({ base, x, other, side, target, settled, coming, setComing, rest }),
+    [base, x, other, side, target, settled, coming, rest],
   );
-  return (
-    <PagerContext value={pager}>
-      <EndWall pager={pager} />
-      {children}
-    </PagerContext>
-  );
-}
-
-/** The stone goes on past the first and the last page, when a finger pulls them. */
-function EndWall({ pager: { base, x, other } }: { pager: Pager }) {
-  const { width } = useWindowDimensions();
-  const placed = useAnimatedStyle(() => {
-    const pulled = other.get() === NONE && SWIPED_INDEXES.includes(base.get()) ? x.get() : 0;
-    return {
-      opacity: pulled === 0 ? 0 : 1,
-      transform: [{ translateX: pulled > 0 ? pulled - width : pulled + width }],
-    };
-  });
-  return (
-    <Animated.View style={[StyleSheet.absoluteFill, styles.wall, placed]}>
-      <StoneWall />
-    </Animated.View>
-  );
+  return <PagerContext value={pager}>{children}</PagerContext>;
 }
 
 /**
@@ -124,24 +106,33 @@ export function PageScroll({ children }: { children: ReactElement }) {
   return <GestureDetector gesture={scroll}>{children}</GestureDetector>;
 }
 
-type PageProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['screenLayout']>>[0];
+type PageProps = {
+  /** One of PAGES. */
+  name: string;
+  /** Whether the navigation is on this page. */
+  focused: boolean;
+  /** Whether to make the page before it is reached. */
+  ready: boolean;
+  /** Tell the navigation that a finger went to another page. */
+  goTo: (name: string) => void;
+  children: ReactNode;
+};
 
 /**
  * A page of the tabs. It slides in from the side where its tab stands, pushing
  * the page before it out of the other side, and some follow the finger.
  */
-export function Page({ route, navigation, children }: PageProps) {
+export function Page({ name, focused, ready, goTo, children }: PageProps) {
   const pager = useContext(PagerContext);
   if (pager === null) {
     throw new Error('A page of the tabs needs a PagerProvider.');
   }
-  const { base, x, other, side, target, settled, setSettled } = pager;
+  const { base, x, other, side, target, settled, coming, setComing, rest } = pager;
   const { width } = useWindowDimensions();
-  const focused = useIsFocused();
   const start = useSharedValue(0);
   const [swipe] = useState<RefObject<GestureType | undefined>>(() => ({ current: undefined }));
-  const index = (PAGES as readonly string[]).indexOf(route.name);
-  const swiped = SWIPED_INDEXES.includes(index);
+  const index = (PAGES as readonly string[]).indexOf(name);
+  const swiped = (SWIPED as readonly string[]).includes(name);
 
   // Reaching the page: from the tab bar, or because the app opens it.
   useLayoutEffect(() => {
@@ -153,7 +144,7 @@ export function Page({ route, navigation, children }: PageProps) {
       base.set(page);
       other.set(NONE);
       x.set(0);
-      scheduleOnRN(setSettled, page);
+      scheduleOnRN(rest, page);
     };
     scheduleOnUI(() => {
       'worklet';
@@ -167,7 +158,7 @@ export function Page({ route, navigation, children }: PageProps) {
         const cut = x.get() + side.get() * width;
         base.set(other.get());
         x.set(cut);
-        scheduleOnRN(setSettled, base.get());
+        scheduleOnRN(rest, base.get());
       }
       target.set(index);
       if (first) {
@@ -194,12 +185,12 @@ export function Page({ route, navigation, children }: PageProps) {
         });
       });
     });
-  }, [focused, index, width, base, x, other, side, target, setSettled]);
+  }, [focused, index, width, base, x, other, side, target, rest]);
 
-  const goTo = (page: number) => navigation.navigate(PAGES[page]);
+  const reach = (page: number) => goTo(PAGES[page]);
   const pan = Gesture.Pan()
     .withRef(swipe)
-    .enabled(swiped && focused)
+    .enabled(swiped)
     .activeOffsetX([-SLOP, SLOP])
     .failOffsetY([-SLOP, SLOP])
     .onStart((event) => {
@@ -215,9 +206,13 @@ export function Page({ route, navigation, children }: PageProps) {
       const moved = start.get() + event.translationX;
       const towards = moved < 0 ? 1 : -1;
       const next = pageBeside(index, towards);
+      if (next !== other.get()) {
+        scheduleOnRN(setComing, next);
+      }
       side.set(towards);
       other.set(next);
-      x.set(next === NONE ? moved * RESISTANCE : moved);
+      // Nothing comes after the last page: it stays still.
+      x.set(next === NONE ? 0 : moved);
     })
     .onEnd((event, success) => {
       const next = other.get();
@@ -227,14 +222,14 @@ export function Page({ route, navigation, children }: PageProps) {
       const glide = { ...GLIDE, velocity: event.velocityX };
       if (success && next !== NONE && (speed > FLING || (past && speed > -FLING))) {
         target.set(next);
-        scheduleOnRN(goTo, next);
+        scheduleOnRN(reach, next);
         x.set(
           withSpring(-towards * width, glide, (finished) => {
             if (finished) {
               base.set(next);
               other.set(NONE);
               x.set(0);
-              scheduleOnRN(setSettled, next);
+              scheduleOnRN(rest, next);
             }
           }),
         );
@@ -244,6 +239,7 @@ export function Page({ route, navigation, children }: PageProps) {
         withSpring(0, glide, (finished) => {
           if (finished) {
             other.set(NONE);
+            scheduleOnRN(rest, index);
           }
         }),
       );
@@ -263,17 +259,24 @@ export function Page({ route, navigation, children }: PageProps) {
   });
   // The map and the camera are not drawn for nothing: they are taken off the
   // screen, keeping their size (a map without one loses its places). The others
-  // stay ready for the finger.
-  const drawn = focused || settled === index;
+  // stay there for the finger.
+  const drawn = focused || settled === index || coming === index;
+  const [made, setMade] = useState(false);
+  if ((drawn || ready) && !made) {
+    setMade(true);
+  }
   return (
     <GestureDetector gesture={pan}>
-      <Animated.View style={[styles.page, placed]}>
+      <Animated.View
+        style={[StyleSheet.absoluteFill, placed]}
+        accessibilityElementsHidden={!focused}
+      >
         {swiped ? (
-          <SwipeContext value={swipe}>{children}</SwipeContext>
+          <SwipeContext value={swipe}>{made && children}</SwipeContext>
         ) : (
-          <ScreenContainer style={styles.page}>
+          <ScreenContainer style={[styles.page, name === 'photo' && styles.dark]}>
             <Screen style={StyleSheet.absoluteFill} activityState={drawn ? 2 : 0}>
-              {children}
+              {made && children}
             </Screen>
           </ScreenContainer>
         )}
@@ -286,8 +289,8 @@ const styles = StyleSheet.create({
   page: {
     flex: 1,
   },
-  wall: {
-    overflow: 'hidden',
-    pointerEvents: 'none',
+  // Under the camera, until it shows something.
+  dark: {
+    backgroundColor: '#000000',
   },
 });

@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
-import type { Tabs } from 'expo-router';
+import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { type SFSymbol, SymbolView } from 'expo-symbols';
-import { type ComponentProps, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
@@ -15,7 +15,8 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { TAB_BAR_HEIGHT, TAB_BAR_SIDE_MARGIN, tabBarBottom } from '@/lib/tabBar';
 import { NIGHT, type Theme } from '@/lib/theme';
-type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
+
+export type TabBarProps = Pick<BottomTabBarProps, 'state' | 'navigation' | 'insets'>;
 
 type TabLook = {
   /** Not shown: read by VoiceOver. */
@@ -98,6 +99,9 @@ export function TabBar({ state, navigation, insets, theme }: TabBarProps & { the
   const tick = () => void Haptics.selectionAsync();
 
   const last = count - 1;
+  // Its number alone goes to the gesture: given the whole state of the
+  // navigation, it would lock it, and the navigation could no longer write in it.
+  const selected = state.index;
   const pan = Gesture.Pan()
     // A tap does not move: the gesture starts as soon as the finger is down.
     .manualActivation(true)
@@ -131,7 +135,7 @@ export function TabBar({ state, navigation, insets, theme }: TabBarProps & { the
       touching.set(false);
       lift.set(withSpring(0, MOVE));
       if (!success) {
-        target.set(state.index);
+        target.set(selected);
       }
       x.set(withSpring(target.get() * slot, MOVE));
       scheduleOnRN(setHovered, null);

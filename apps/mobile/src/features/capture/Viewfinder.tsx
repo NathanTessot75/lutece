@@ -1,5 +1,5 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { type Ref, useImperativeHandle, useRef, useState } from 'react';
+import { type Ref, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 export type ViewfinderHandle = {
@@ -26,11 +26,18 @@ function giveUp(): Promise<null> {
  * goes without a picture.
  */
 export function Viewfinder({ ref, active }: Props) {
-  const [permission, request] = useCameraPermissions({ request: true });
+  const [permission, request] = useCameraPermissions();
   const camera = useRef<CameraView>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const allowed = permission?.granted ?? false;
+  // Asked once the page is open, not while a finger is still bringing it.
+  const undecided = permission?.status === 'undetermined';
+  useEffect(() => {
+    if (active && undecided) {
+      void request();
+    }
+  }, [active, undecided, request]);
 
   useImperativeHandle(ref, () => ({
     takePicture: async () => {

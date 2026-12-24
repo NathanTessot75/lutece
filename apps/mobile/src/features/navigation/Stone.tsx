@@ -21,7 +21,7 @@ export function useStone() {
  * goes on into its left one, so that two pages that slide side by side, whichever
  * they are, stand before one and the same wall.
  */
-export function StoneWall() {
+function StoneWall() {
   const { width, height } = useWindowDimensions();
   const tile = Image.resolveAssetSource(STONE);
   const tall = (width * tile.height) / tile.width;
