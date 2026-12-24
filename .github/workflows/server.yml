@@ -1,0 +1,36 @@
+# Asks the hosted database how it is, several times a day. A free Supabase
+# project is paused after a week without requests: these keep it awake. When it
+# does not answer, or when something waits for the developer, the run fails and
+# GitHub sends an e-mail. See supabase/README.md.
+name: Server
+
+on:
+  schedule:
+    # The one of the morning also says what waits.
+    - cron: '23 6 * * *'
+    - cron: '23 0,12,18 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: The database answers
+        env:
+          URL: ${{ secrets.SUPABASE_URL }}
+          KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          curl --silent --show-error --fail-with-body --max-time 30 \
+            --retry 5 --retry-delay 30 --retry-all-errors \
+            --request POST "$URL/rest/v1/rpc/health" \
+            --header "apikey: $KEY" --header 'content-type: application/json' \
+            --data '{}' --output health.json
+          cat health.json
+          jq --exit-status '.places > 0' health.json
+      - name: Nothing waits for the developer
+        if: github.event.schedule != '23 0,12,18 * * *'
+        run: |
+          jq --exit-status '.captures_to_review == 0 and .reports_to_read == 0' health.json

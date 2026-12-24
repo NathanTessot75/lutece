@@ -37,14 +37,16 @@ retrouvent alors l'interrupteur éteint et relisent le texte avant de rallumer.
 Les joueurs qui le veulent comparent leurs points, pour tout Paris et par
 arrondissement, sous un pseudonyme.
 
-- **Dans l'app** : l'écran « Classement », depuis la Collection. La première
-  fois, il explique ce qui part et qui voit quoi, et demande un pseudonyme
-  (3 à 20 caractères, unique sans tenir compte des majuscules). Ensuite,
-  chaque capture part une fois, dans l'ordre, y compris celles faites avant
-  l'inscription ; ce qui échoue repart au retour dans l'app. « Quitter les
-  classements » efface le profil et, avec lui, les captures.
-- **`places`** : les 394 lieux de l'app (contour, distance de capture,
-  arrondissement, rareté), que le serveur lit pour vérifier une capture.
+- **Dans l'app** : le premier lancement demande un pseudonyme (3 à 20
+  caractères, que deux joueurs peuvent partager), et l'onglet « Classement »
+  aussi à qui n'en a pas. Ensuite, chaque capture puis chaque quiz part une
+  fois, dans l'ordre, y compris ceux d'avant l'inscription ; ce qui échoue
+  repart au retour dans l'app. « Quitter les classements » efface le profil
+  et, avec lui, les captures et les quiz. Si le serveur ne connaît plus le
+  joueur (session ou base perdue), l'app le réinscrit sous son nom et renvoie
+  tout.
+- **`places`** : les 339 lieux de l'app (contour, distance de capture,
+  arrondissement, rareté, nombre de questions du quiz), que le serveur lit pour vérifier une capture.
   Le pipeline les écrit dans `seeds/places.sql`
   (`uv run python -m lutece_pipeline.export_places`) ; `supabase db push
   --include-seed` les envoie au projet hébergé, sans mot de passe. Un lieu
@@ -65,9 +67,47 @@ arrondissement, sous un pseudonyme.
   - acceptée sinon. Seuils provisoires (décision du 19 octobre 2026).
   Une capture en attente ne compte qu'une fois validée à la main : passer son
   `status` à `accepted` dans le tableau de bord (Table Editor, `captures`).
-- **`leaderboard(in_arrondissement, size)`** ne renvoie que le rang, le
-  pseudonyme, les points et le nombre de captures acceptées, et toujours la
-  ligne du joueur qui demande. Les autres joueurs ne voient jamais où ni quand.
+- **`quizzes`** : le résultat de chaque quiz, une seule fois par lieu capturé.
+  Le téléphone envoie le nombre de bonnes réponses à `submit_quiz` ; le
+  serveur donne les points (5 par réponse, 5 de plus si toutes sont bonnes).
+  Ils comptent tant que la capture est acceptée, dans la semaine où le quiz a
+  été joué. Le serveur ne peut pas vérifier les réponses elles-mêmes : un
+  tricheur gagnerait 20 points par lieu, au plus.
+- **`leaderboard(in_arrondissement, size, weekly)`** ne renvoie que le rang, le
+  pseudonyme, la photo de profil, les points, le nombre de captures acceptées
+  et un numéro public pour signaler le joueur, et toujours la ligne du joueur
+  qui demande. Les autres joueurs ne voient jamais où ni quand.
+
+### Pseudonymes
+
+- **Mots refusés** : la table `blocked_words`, relue par un déclencheur sur
+  `profiles` (erreur `LU001`). L'app a la même liste
+  (`apps/mobile/src/features/ranking/blockedWords.ts`), et un test vérifie que
+  les deux sont égales. Pour en ajouter : une migration et ce fichier.
+- **Signalements** : toucher un joueur du classement le signale (table
+  `reports`), et masque son nom à celui qui signale. Pour les traiter, dans le
+  tableau de bord (Table Editor) : lire `username` dans `reports` ; si le nom
+  est déplacé, changer `username` dans `profiles` (l'identifiant est dans
+  `reported`) ; dans tous les cas, remplir `handled_at`.
+
+## Bonne santé du serveur
+
+- **Ce qui dépend de lui** : le classement et les contributions. La carte, la
+  capture, la collection et les quiz marchent sans réseau ; ce qui n'a pas pu
+  partir repart plus tard.
+- **Surveillance** : `.github/workflows/server.yml` appelle la fonction
+  `health()` quatre fois par jour, avec la clé publique. Le serveur ne répond
+  pas : GitHub envoie un e-mail. Le matin, il en envoie un aussi si une
+  capture attend une validation ou si un signalement attend une lecture.
+  L'adresse et la clé sont des secrets du dépôt (`SUPABASE_URL`,
+  `SUPABASE_PUBLISHABLE_KEY`).
+- **Pause** : un projet gratuit s'arrête après une semaine sans activité ;
+  ces appels l'évitent. Supabase ne le garantit pas, et GitHub arrête les
+  tâches planifiées d'un dépôt public resté 60 jours sans activité (il prévient
+  par e-mail, et un bouton les relance). Un projet payant ne s'arrête jamais.
+- **Sauvegarde** : le projet gratuit n'en a pas. À la main, vers un fichier
+  hors du dépôt, qui est public :
+  `supabase db dump --linked --data-only -f ~/lutece-sauvegarde.sql`.
 
 Un nouveau texte d'inscription : changer `LEADERBOARD_CONSENT_VERSION`
 (`apps/mobile/src/features/ranking/send.ts`).
