@@ -17,10 +17,10 @@ def make_bundle(folder: Path) -> None:
     database.execute(
         "create table monuments (id text, title text, lat real, lon real, footprint text,"
         " capture_reach_m integer, arrondissement integer, rarity_tier text,"
-        " readiness text)"
+        " readiness text, anecdotes text)"
     )
     database.executemany(
-        "insert into monuments values (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "insert into monuments values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         [
             (
                 "b-id",
@@ -32,8 +32,20 @@ def make_bundle(folder: Path) -> None:
                 4,
                 "légendaire",
                 "ready",
+                '[{"title":"A","question":{"answer":"1"}},{"title":"B","question":null}]',
             ),
-            ("a-id", "Tour Eiffel", 48.858, 2.2945, SQUARE, 800, 7, None, "not_ready"),
+            (
+                "a-id",
+                "Tour Eiffel",
+                48.858,
+                2.2945,
+                SQUARE,
+                800,
+                7,
+                None,
+                "not_ready",
+                None,
+            ),
         ],
     )
     database.commit()
@@ -67,6 +79,6 @@ def test_the_seed_inserts_or_updates_each_place(
     assert "'Hôtel d''Aumont'" in seed
     assert "extensions.st_geogfromtext('SRID=4326;POINT(2.3505 48.8505)')" in seed
     assert f"st_geomfromgeojson('{SQUARE}')" in seed
-    assert "800, 7, null, false, 'abc123')" in seed
-    assert "0, 4, 'légendaire', true, 'abc123')" in seed
+    assert "800, 7, null, false, 0, 'abc123')" in seed
+    assert "0, 4, 'légendaire', true, 1, 'abc123')" in seed
     assert seed.rstrip().endswith("bundle_version = excluded.bundle_version;")

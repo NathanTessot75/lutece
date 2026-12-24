@@ -43,9 +43,38 @@ export async function markRanked(
   );
 }
 
-/** Forget what was sent, once the player has left the leaderboards. */
+/** A quiz not sent to the leaderboards yet. */
+export type UnrankedQuiz = {
+  monumentId: string;
+  answeredAt: string;
+  rightAnswers: number;
+};
+
+/** The quizzes to send: those of the captures that the server already has. */
+export async function listUnrankedQuizzes(db: SQLiteDatabase): Promise<UnrankedQuiz[]> {
+  return db.getAllAsync<UnrankedQuiz>(`
+    select quizzes.monument_id as monumentId, answered_at as answeredAt,
+      right_answers as rightAnswers
+    from quizzes join captures using (monument_id)
+    where quizzes.ranked_at is null and captures.ranked_at is not null
+    order by answered_at
+  `);
+}
+
+export async function markQuizRanked(db: SQLiteDatabase, monumentId: string): Promise<void> {
+  await db.runAsync(
+    `update quizzes set ranked_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+     where monument_id = $monumentId`,
+    { $monumentId: monumentId },
+  );
+}
+
+/** Forget what was sent, once the server no longer has it. */
 export async function forgetRanked(db: SQLiteDatabase): Promise<void> {
-  await db.execAsync('update captures set ranked_at = null, rank_status = null');
+  await db.execAsync(`
+    update captures set ranked_at = null, rank_status = null;
+    update quizzes set ranked_at = null;
+  `);
 }
 
 /** How many captures the server accepted, holds for a review or refused, and how many wait. */

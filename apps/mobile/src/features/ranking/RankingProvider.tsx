@@ -157,8 +157,9 @@ export function RankingProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per database
   }, [db]);
 
-  // A new capture, or the app back in front: send what waits.
+  // A new capture, a quiz just played, or the app back in front: send what waits.
   const joined = username !== null;
+  const played = captures.filter((capture) => capture.quizPoints !== null).length;
   useEffect(() => {
     void countRanked(db).then((found) => {
       setCounts(found);
@@ -176,7 +177,7 @@ export function RankingProvider({ children }: { children: ReactNode }) {
     });
     return () => watching.remove();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- send reads the latest state
-  }, [joined, captures.length]);
+  }, [joined, captures.length, played]);
 
   const join = async (name: string) => {
     if (supabase === null) {

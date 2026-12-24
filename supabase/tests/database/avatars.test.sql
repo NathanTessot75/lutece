@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(6);
 
-truncate public.captures, public.profiles;
+truncate public.captures, public.profiles cascade;
 insert into auth.users (id, aud, role, is_anonymous)
 values
   ('11111111-1111-4111-8111-111111111111', 'authenticated', 'authenticated', true),

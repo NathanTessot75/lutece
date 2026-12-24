@@ -78,6 +78,10 @@ const MIGRATIONS = [
     points integer not null
   ) strict;
   `,
+  `
+  -- When a quiz reached the leaderboards.
+  alter table quizzes add column ranked_at text;
+  `,
 ];
 
 async function migrate(db: SQLiteDatabase): Promise<void> {

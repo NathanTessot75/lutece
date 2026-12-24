@@ -1,7 +1,14 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-import { type RankStatus, forgetRanked, listUnranked, markRanked } from '@/db/ranking';
+import {
+  type RankStatus,
+  forgetRanked,
+  listUnranked,
+  listUnrankedQuizzes,
+  markQuizRanked,
+  markRanked,
+} from '@/db/ranking';
 import { challengeSeed } from '@/features/challenges/seed';
 import { signedInPlayer } from '@/lib/supabase';
 
@@ -12,6 +19,8 @@ export const LEADERBOARD_CONSENT_VERSION = '2026-10-19';
 const NOT_A_PSEUDONYM = '23514';
 // A place that the server does not know yet: its seed is older than the bundle.
 const NO_PLACE = 'P0002';
+// The answer to a function that an older server does not have.
+const NO_FUNCTION = 'PGRST202';
 
 /** Why a pseudonym was not kept, in words for the player. */
 export class PseudonymRefused extends Error {}
@@ -55,9 +64,9 @@ export async function joinLeaderboards(
 }
 
 /**
- * Send the player's picture, then every capture that the leaderboards have
- * not received yet, the oldest first. Stops at the first failure, or when the
- * player leaves: the rest waits for the next attempt.
+ * Send the player's picture, then every capture and quiz that the leaderboards
+ * have not received yet, the oldest first. Stops at the first failure, or when
+ * the player leaves: the rest waits for the next attempt.
  */
 export async function sendRankings(
   client: SupabaseClient,
@@ -104,6 +113,26 @@ export async function sendRankings(
       throw error;
     }
     await markRanked(db, capture.id, data as RankStatus);
+  }
+  for (const quiz of await listUnrankedQuizzes(db)) {
+    if (!keepGoing()) {
+      return;
+    }
+    const { error } = await client.rpc('submit_quiz', {
+      monument: quiz.monumentId,
+      right_answers: quiz.rightAnswers,
+      played_at: quiz.answeredAt,
+    });
+    if (error?.code === NO_FUNCTION) {
+      return;
+    }
+    if (error?.code === NO_PLACE) {
+      continue;
+    }
+    if (error) {
+      throw error;
+    }
+    await markQuizRanked(db, quiz.monumentId);
   }
 }
 
