@@ -347,8 +347,9 @@ function Board({ theme }: { theme: Theme }) {
       ) : (
         <View style={styles.standings}>
           <Podium standings={standings} size="page" width={width - 32} bleed={16} theme={theme} />
-          {standings.slice(3).map((standing) => (
-            <Row key={`${standing.rank}-${standing.username}`} standing={standing} theme={theme} />
+          {/* Two players may have the same name and the same points. */}
+          {standings.slice(3).map((standing, index) => (
+            <Row key={index} standing={standing} theme={theme} />
           ))}
         </View>
       )}

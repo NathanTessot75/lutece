@@ -119,11 +119,11 @@ select is(
 -- Béa.
 set local request.jwt.claims to '{"sub": "22222222-2222-4222-8222-222222222222", "role": "authenticated", "is_anonymous": true}';
 
-select throws_ok(
-  $$ insert into public.profiles (username) values ('NATHAN') $$,
-  '23505', null, 'A pseudonym is taken whatever its capitals'
+select lives_ok(
+  $$ insert into public.profiles (username) values ('Nathan') $$,
+  'Two players may have the same pseudonym'
 );
-insert into public.profiles (username) values ('Béa');
+update public.profiles set username = 'Béa';
 select pg_temp.send(1, '2026-10-12 10:00+02', 2.3499, 48.8530);
 select is((select count(*)::integer from public.captures), 1, 'A player sees only their own captures');
 select is((select count(*)::integer from public.profiles), 1, 'and only their own profile');

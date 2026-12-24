@@ -9,7 +9,6 @@ import { signedInPlayer } from '@/lib/supabase';
 export const LEADERBOARD_CONSENT_VERSION = '2026-10-19';
 
 // Errors of Postgres the app expects (supabase/migrations).
-const TAKEN = '23505';
 const NOT_A_PSEUDONYM = '23514';
 // A place that the server does not know yet: its seed is older than the bundle.
 const NO_PLACE = 'P0002';
@@ -30,7 +29,9 @@ export type Standing = {
 
 /** Why the server would refuse a pseudonym, before asking it; none if it may take it. */
 export function pseudonymProblem(username: string): string | null {
-  return username.length < 3 || username.length > 20
+  // In characters, as the server counts them: an emoji is one.
+  const { length } = [...username];
+  return length < 3 || length > 20
     ? 'Votre nom doit compter de 3 à 20 caractères.'
     : null;
 }
@@ -45,9 +46,6 @@ export async function joinLeaderboards(
   const { error } = await client
     .from('profiles')
     .upsert(avatar === null ? { id, username } : { id, username, avatar });
-  if (error?.code === TAKEN) {
-    throw new PseudonymRefused('Ce nom est déjà pris.');
-  }
   if (error?.code === NOT_A_PSEUDONYM) {
     throw new PseudonymRefused('Votre nom doit compter de 3 à 20 caractères.');
   }
