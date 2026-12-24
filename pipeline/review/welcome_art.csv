@@ -1,0 +1,11 @@
+picture,file,kind,crop
+cover,accueil.jpg,screen,
+map,carte.jpg,sheet,
+rewards,album.jpg,sheet,
+position,position.jpg,sheet,
+ready,pont.jpg,water,
+opera,opera.jpg,medal,0.474 0.507 0.83
+sacrecoeur,sacre-coeur.jpg,medal,0.5 0.466 0.70
+notredame,notre-dame.jpg,medal,0.507 0.492 0.86
+pantheon,pantheon.jpg,medal,0.515 0.507 0.72
+invalides,invalides.jpg,medal,0.5 0.505 0.84
