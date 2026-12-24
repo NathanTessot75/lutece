@@ -145,7 +145,7 @@ export function PlayerCard() {
           accessibilityRole="button"
         >
           <Text style={[styles.chooseLabel, { color: theme.accent }]}>
-            {ranking.username === null ? 'Choisir un nom' : 'Changer de nom'}
+            {ranking.username === null ? 'Choisir un pseudo' : 'Changer de pseudo'}
           </Text>
           <SymbolView
             name="chevron.right"

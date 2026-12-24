@@ -182,7 +182,7 @@ function Join({ theme }: { theme: Theme }) {
         style={[styles.input, { backgroundColor: theme.surface, color: theme.text }]}
         value={name}
         onChangeText={setName}
-        placeholder="Votre nom"
+        placeholder="Votre pseudo"
         placeholderTextColor={theme.secondaryText}
         selectionColor={theme.accent}
         maxLength={20}
@@ -191,7 +191,7 @@ function Join({ theme }: { theme: Theme }) {
         returnKeyType="done"
         onSubmitEditing={submit}
         editable={!joining}
-        accessibilityLabel="Nom"
+        accessibilityLabel="Votre pseudo"
       />
       {problem !== null && <Text style={[styles.problem, { color: theme.accent }]}>{problem}</Text>}
       <Pressable
@@ -295,7 +295,7 @@ function Board({ theme }: { theme: Theme }) {
     open(
       <MessageCard
         title="Quitter les classements ?"
-        message="Votre nom et vos captures seront effacés du serveur. Votre collection reste sur le téléphone."
+        message="Votre pseudo, vos captures et vos quiz seront effacés du serveur. Votre collection reste sur le téléphone."
         confirm={{
           label: 'Quitter',
           onPress: () => {

@@ -57,7 +57,7 @@ export function NameCard({ current, rename }: Props) {
 
   return (
     <DialogCard
-      title="Changer de nom"
+      title="Changer de pseudo"
       actions={[
         { label: 'Annuler', onPress: close, quiet: true },
         { label: 'Enregistrer', onPress: () => void save(), disabled: busy },
@@ -90,7 +90,7 @@ export function NameCard({ current, rename }: Props) {
         submitBehavior="submit"
         onSubmitEditing={() => void save()}
         editable={!busy}
-        accessibilityLabel="Votre nom"
+        accessibilityLabel="Votre pseudo"
       />
       {problem !== null && (
         <Text style={[styles.problem, { color: theme.accent }]}>{problem}</Text>
