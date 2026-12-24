@@ -63,6 +63,11 @@ export default function ProfileScreen() {
 
           <Heading>À propos</Heading>
           <LinkRow
+            icon="hand.wave.fill"
+            title="Revoir l’introduction"
+            onPress={() => router.push('/welcome')}
+          />
+          <LinkRow
             icon="book.pages.fill"
             title="Crédits et licences"
             onPress={() => router.push('/credits')}

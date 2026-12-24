@@ -25,6 +25,15 @@ export function useLocationAccess(): LocationAccess {
   return { granted: permission?.granted ?? false, ask };
 }
 
+/** The question of iOS, once: asked again, it answers what the player said. */
+export async function askForPosition(): Promise<void> {
+  try {
+    await Location.requestForegroundPermissionsAsync();
+  } catch {
+    // The map asks again, and says what is missing.
+  }
+}
+
 /** Where the phone is, and within how many metres. */
 export type Position = {
   latitude: number;
