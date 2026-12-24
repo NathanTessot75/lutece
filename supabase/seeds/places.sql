@@ -351,3 +351,6 @@ on conflict (id) do update set
   capturable = excluded.capturable,
   questions = excluded.questions,
   bundle_version = excluded.bundle_version;
+-- The places that left the app: neither captured nor drawn any more.
+update public.places set capturable = false
+  where bundle_version <> '93260c01994f';

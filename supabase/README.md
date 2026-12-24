@@ -48,7 +48,11 @@ arrondissement, sous un pseudonyme.
   Le pipeline les écrit dans `seeds/places.sql`
   (`uv run python -m lutece_pipeline.export_places`) ; `supabase db push
   --include-seed` les envoie au projet hébergé, sans mot de passe. Un lieu
-  qui quitte le fichier embarqué reste sur le serveur.
+  qui quitte le fichier embarqué reste sur le serveur, où des captures peuvent
+  s'y rapporter, mais `capturable` y devient faux : sans cela, le serveur le
+  tirerait encore comme lieu du jour, et ne tirerait plus le même que l'app.
+  Si le fichier était déjà passé, `supabase db push` ne le rejoue pas :
+  `supabase db query --linked -f supabase/seeds/places.sql`.
 - **`profiles`** et **`captures`** (SPEC §5.3) : chaque joueur ne lit et ne
   supprime que son profil et ses captures. Il n'ajoute une capture que par
   la fonction `submit_capture`, qui la vérifie et lui donne ses points

@@ -2,10 +2,12 @@
 
 The leaderboards count the captures that the server accepts (SPEC §7): it must
 know, as the app does, where each place stands, from how far it may be
-captured, and how rare it is. This step reads them from the bundle that the
-app carries and writes them as a seed of the Supabase database, which
-`supabase db push --include-seed` sends to the hosted project. A place that
-leaves the bundle stays on the server: captures may refer to it.
+captured, how rare it is, and how many questions its quiz asks. This step reads
+them from the bundle that the app carries and writes them as a seed of the
+Supabase database, which `supabase db push --include-seed` sends to the hosted
+project. A place that leaves the bundle stays on the server, as captures may
+refer to it, but nobody captures it any more: the daily challenge, which the
+app and the server draw each on their side, must not draw it.
 
 Run with: uv run python -m lutece_pipeline.export_places
 """
@@ -105,6 +107,9 @@ def write_seed(places: Sequence[Record], version: str) -> str:
         f"insert into public.places ({', '.join(COLUMNS)}) values\n"
         f"{values}\n"
         f"on conflict (id) do update set\n  {updates};\n"
+        "-- The places that left the app: neither captured nor drawn any more.\n"
+        "update public.places set capturable = false\n"
+        f"  where bundle_version <> {literal(version)};\n"
     )
 
 

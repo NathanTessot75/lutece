@@ -81,4 +81,8 @@ def test_the_seed_inserts_or_updates_each_place(
     assert f"st_geomfromgeojson('{SQUARE}')" in seed
     assert "800, 7, null, false, 0, 'abc123')" in seed
     assert "0, 4, 'légendaire', true, 1, 'abc123')" in seed
-    assert seed.rstrip().endswith("bundle_version = excluded.bundle_version;")
+    assert "bundle_version = excluded.bundle_version;" in seed
+    # A place that left the app is no longer drawn by the daily challenge.
+    assert seed.rstrip().endswith(
+        "set capturable = false\n  where bundle_version <> 'abc123';"
+    )
