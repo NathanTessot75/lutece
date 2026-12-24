@@ -128,12 +128,20 @@ def test_a_run_cuts_again_only_what_changed(
     sheet_with_a_house().rotate(180).save(sheets / "b.png")
     review = tmp_path / "drawings.csv"
     review.write_text(HEADER + "PA00085784,Bourse,a.png\nQ323767,Tour,b.png\n")
+    credited = tmp_path / "drawing_credits.csv"
+    credited.write_text(
+        "key,name,page,author,licence\n"
+        "Q323767,Tour,https://commons.wikimedia.org/wiki/File:T.jpg,L'auteur,CC0\n"
+        "Q1,Un lieu parti,https://commons.wikimedia.org/wiki/File:P.jpg,X,CC0\n"
+    )
     app = tmp_path / "app"
     paths = {
         "DRAWINGS_CSV": review,
         "SOURCE_FOLDER": sheets,
         "OUTPUT_FOLDER": app,
         "INDEX_TS": tmp_path / "drawingFiles.ts",
+        "CREDITS_CSV": credited,
+        "CREDITS_TS": tmp_path / "drawingCredits.ts",
         "MANIFEST_JSON": tmp_path / "drawings.json",
     }
     for name, path in paths.items():
@@ -154,6 +162,11 @@ def test_a_run_cuts_again_only_what_changed(
     assert drawings.main(["--jobs", "1"]) == 0
     assert sorted(cut) == ["a.png", "b.png"]
     assert sorted(path.stem for path in app.iterdir()) == sorted([bourse, tour])
+    # The photo of each drawing is credited, not that of a place without one.
+    credits = (tmp_path / "drawingCredits.ts").read_text(encoding="utf-8")
+    assert f"  '{tour}': {{" in credits
+    assert "L'auteur" in credits
+    assert "File:P.jpg" not in credits
 
     cut.clear()
     assert drawings.main(["--jobs", "1"]) == 0

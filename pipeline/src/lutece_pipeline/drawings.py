@@ -11,6 +11,8 @@ left. The paper seen through an arch touches no edge, and only an eye tells it
 from a pale wall: the `openings` column gives, for the drawings that have
 such openings, the width from which one is opened, in pixels of the sheet once
 1,600 wide. One WebP per place goes into the app, with the list it requires them by.
+`review/drawing_credits.csv` says which photo each drawing was made from: the
+app names its author and its licence.
 
 Cutting takes some ten seconds a drawing: the drawings are cut side by side,
 and a run cuts again only those whose sheet or settings changed since the last.
@@ -40,10 +42,12 @@ from lutece_pipeline.paths import INTERIM_DIR, PIPELINE_ROOT, RAW_DIR, REVIEW_DI
 logger = logging.getLogger(__name__)
 
 DRAWINGS_CSV = REVIEW_DIR / "drawings.csv"
+CREDITS_CSV = REVIEW_DIR / "drawing_credits.csv"
 SOURCE_FOLDER = RAW_DIR / "drawings"
 APP_FOLDER = PIPELINE_ROOT.parent / "apps" / "mobile"
 OUTPUT_FOLDER = APP_FOLDER / "assets" / "drawings"
 INDEX_TS = APP_FOLDER / "src" / "features" / "monuments" / "drawingFiles.ts"
+CREDITS_TS = APP_FOLDER / "src" / "features" / "about" / "drawingCredits.ts"
 # What made each drawing of the app: the next run cuts again only what changed.
 MANIFEST_JSON = INTERIM_DIR / "drawings.json"
 # How the index finds the drawings, from where it stands.
@@ -278,6 +282,40 @@ def render_index(ids: Sequence[str]) -> str:
     return "\n".join(lines)
 
 
+def read_credits(path: Path, keys: Sequence[str]) -> dict[str, dict[str, str]]:
+    """The photo that each of these places was drawn from, by place."""
+    with path.open(newline="", encoding="utf-8") as file:
+        return {
+            place_id(row["key"]): {
+                "pageUrl": row["page"],
+                "author": row["author"],
+                "licence": row["licence"],
+            }
+            for row in csv.DictReader(file)
+            if row["key"] in keys
+        }
+
+
+def render_credits(credits: dict[str, dict[str, str]]) -> str:
+    """The same for the app."""
+    lines = [
+        "// Written by the pipeline (`uv run python -m lutece_pipeline.drawings`):",
+        "// do not edit by hand.",
+        "",
+        "type Source = { pageUrl: string; author: string; licence: string };",
+        "",
+        "/** The photo of Wikimedia Commons that each drawing was made from, by place. */",
+        "export const DRAWING_CREDITS: Readonly<Record<string, Source>> = {",
+        *(
+            f"  '{one}': {json.dumps(credits[one], ensure_ascii=False)},"
+            for one in sorted(credits)
+        ),
+        "};",
+        "",
+    ]
+    return "\n".join(lines)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Cut the drawings of the places out of their paper, for the app."
@@ -337,6 +375,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             stale.unlink()
             logger.info("Removed %s", stale.name)
     INDEX_TS.write_text(render_index(list(made)), encoding="utf-8")
+    credits = read_credits(CREDITS_CSV, [drawing.key for drawing in drawings])
+    CREDITS_TS.write_text(render_credits(credits), encoding="utf-8")
+    uncredited = [d.name for d in drawings if place_id(d.key) not in credits]
+    if uncredited:
+        logger.warning("No photo credited for %s", ", ".join(uncredited))
     MANIFEST_JSON.parent.mkdir(parents=True, exist_ok=True)
     MANIFEST_JSON.write_text(json.dumps(made, indent=1, sort_keys=True) + "\n")
 

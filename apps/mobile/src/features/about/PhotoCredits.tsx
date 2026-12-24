@@ -8,15 +8,29 @@ import { TILE_RADIUS } from '@/lib/surface';
 import { useTheme } from '@/lib/theme';
 import { Text } from '@/lib/typography';
 
-type Place = { title: string; data: PhotoCredit[] };
+import { DRAWING_CREDITS } from './drawingCredits';
 
-/** The photos of the places, gathered by place in alphabetical order. */
+type Credit = PhotoCredit & { drawn: boolean };
+type Place = { title: string; data: Credit[] };
+
+/**
+ * The photos of the places, gathered by place in alphabetical order, each place
+ * with the photo it was drawn from.
+ */
 function byPlace(credits: readonly PhotoCredit[]): Place[] {
   const places = new Map<string, Place>();
   for (const credit of credits) {
     const place = places.get(credit.monumentId) ?? { title: credit.title, data: [] };
-    place.data.push(credit);
+    const drawn = DRAWING_CREDITS[credit.monumentId]?.pageUrl === credit.pageUrl;
+    place.data.push({ ...credit, drawn });
     places.set(credit.monumentId, place);
+  }
+  for (const [monumentId, source] of Object.entries(DRAWING_CREDITS)) {
+    const place = places.get(monumentId);
+    if (place !== undefined && !place.data.some((credit) => credit.drawn)) {
+      const rank = place.data.length + 1;
+      place.data.push({ monumentId, title: place.title, rank, ...source, drawn: true });
+    }
   }
   return [...places.values()].sort((a, b) => a.title.localeCompare(b.title, 'fr'));
 }
@@ -72,6 +86,7 @@ export function PhotoCredits() {
             </Text>
             <Text style={[styles.licence, { color: theme.secondaryText }]}>
               {item.licence ?? 'Licence sur Commons'}
+              {item.drawn && ' · photo du dessin'}
             </Text>
           </View>
         </Pressable>
