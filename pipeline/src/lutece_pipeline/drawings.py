@@ -7,7 +7,10 @@ own background, light or dark, and veils those of the places not yet
 captured: this step takes the paper away. The paper is what has its colour
 and touches the edge of the sheet; it becomes transparent, the edge of the
 drawing fading as the watercolour does, and the drawing is trimmed to what is
-left. One WebP per place goes into the app, with the list it requires them by.
+left. The paper seen through an arch touches no edge, and only an eye tells it
+from a pale wall: the `openings` column gives, for the drawings that have
+such openings, the width from which one is opened, in pixels of the sheet once
+1,600 wide. One WebP per place goes into the app, with the list it requires them by.
 
 Cutting takes some ten seconds a drawing: the drawings are cut side by side,
 and a run cuts again only those whose sheet or settings changed since the last.
@@ -82,6 +85,8 @@ class Drawing(NamedTuple):
     name: str
     # Where the drawing is, from the folder of the drawings.
     file: str
+    # The least width of the openings to clear, or 0 to leave them.
+    openings: int = 0
 
 
 def read_drawings(path: Path) -> list[Drawing]:
@@ -97,7 +102,14 @@ def read_drawings(path: Path) -> list[Drawing]:
                 raise ValueError(f"{where}: {key} has two drawings")
             if not row["file"].strip():
                 raise ValueError(f"{where}: {key} names no file")
-            found.append(Drawing(key, row["name"].strip(), row["file"].strip()))
+            openings = (row.get("openings") or "").strip()
+            if openings and not (openings.isdigit() and int(openings) % 2 == 1):
+                raise ValueError(f"{where}: {openings!r} is not an odd width")
+            found.append(
+                Drawing(
+                    key, row["name"].strip(), row["file"].strip(), int(openings or 0)
+                )
+            )
     return found
 
 
@@ -122,12 +134,18 @@ def paper_colour(pixels: np.ndarray) -> np.ndarray:
     return np.median(edges, axis=0)
 
 
-def reach_from_edges(passable: np.ndarray) -> np.ndarray:
-    """What can be reached from the edges of the sheet through passable pixels."""
-    reached = np.zeros_like(passable)
-    reached[0], reached[-1] = passable[0], passable[-1]
-    reached[:, 0] |= passable[:, 0]
-    reached[:, -1] |= passable[:, -1]
+def edges_of(mask: np.ndarray) -> np.ndarray:
+    """What the mask holds along the edges of the sheet."""
+    edges = np.zeros_like(mask)
+    edges[0], edges[-1] = mask[0], mask[-1]
+    edges[:, 0] |= mask[:, 0]
+    edges[:, -1] |= mask[:, -1]
+    return edges
+
+
+def reach(start: np.ndarray, passable: np.ndarray) -> np.ndarray:
+    """What can be reached from the start through passable pixels."""
+    reached = start & passable
     while True:
         grown = reached.copy()
         grown[1:] |= reached[:-1]
@@ -147,14 +165,22 @@ def filtered(mask: np.ndarray, *filters: ImageFilter.Filter) -> np.ndarray:
     return np.asarray(image) > 127
 
 
-def cut_out(sheet: Image.Image) -> Image.Image:
-    """The drawing without its paper, trimmed to what is drawn."""
+def cut_out(sheet: Image.Image, openings: int = 0) -> Image.Image:
+    """The drawing without its paper, trimmed to what is drawn.
+
+    The paper that the drawing encloses goes too where it is at least
+    `openings` wide, unless that is 0.
+    """
     rgb = np.asarray(sheet.convert("RGB")).astype(float)
     paper = paper_colour(rgb)
     smooth = np.asarray(
         sheet.convert("RGB").filter(ImageFilter.GaussianBlur(GRAIN_BLUR))
     ).astype(float)
-    outside = reach_from_edges(np.linalg.norm(smooth - paper, axis=2) < PAPER_DISTANCE)
+    blank = np.linalg.norm(smooth - paper, axis=2) < PAPER_DISTANCE
+    outside = reach(edges_of(blank), blank)
+    if openings:
+        wide = filtered(blank & ~outside, ImageFilter.MinFilter(openings))
+        outside |= reach(wide, blank)
     drawn = filtered(
         ~outside, ImageFilter.MinFilter(SPECK_SIZE), ImageFilter.MaxFilter(SPECK_SIZE)
     )
@@ -196,7 +222,7 @@ def to_longest(image: Image.Image, longest: int) -> Image.Image:
     return image.resize(size, Image.Resampling.LANCZOS)
 
 
-def fingerprint(source: Path) -> str:
+def fingerprint(source: Path, openings: int = 0) -> str:
     """What a drawing of the app is made of: its sheet and the settings of the cut."""
     settings = (
         WORK_WIDTH,
@@ -213,13 +239,15 @@ def fingerprint(source: Path) -> str:
     )
     digest = hashlib.sha256(source.read_bytes())
     digest.update(json.dumps(settings).encode())
+    if openings:
+        digest.update(f"openings {openings}".encode())
     return digest.hexdigest()[:16]
 
 
-def cut_file(source: Path, target: Path) -> tuple[int, int]:
+def cut_file(source: Path, target: Path, openings: int = 0) -> tuple[int, int]:
     """Cut one sheet into the WebP the app carries, and give its size."""
     with Image.open(source) as sheet:
-        cut = to_longest(cut_out(to_width(sheet, WORK_WIDTH)), LONGEST_SIDE)
+        cut = to_longest(cut_out(to_width(sheet, WORK_WIDTH), openings), LONGEST_SIDE)
     cut.save(target, "WEBP", quality=WEBP_QUALITY, method=6)
     return cut.size
 
@@ -279,7 +307,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             raise FileNotFoundError(f"{drawing.key} ({drawing.name}): no {source}")
         one = place_id(drawing.key)
         target = OUTPUT_FOLDER / f"{one}.webp"
-        made[one] = fingerprint(source)
+        made[one] = fingerprint(source, drawing.openings)
         if before.get(one) != made[one] or not target.exists():
             to_cut.append((drawing, source, target))
     logger.info(
@@ -291,16 +319,17 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     sources = [source for _, source, _ in to_cut]
     targets = [target for _, _, target in to_cut]
+    openings = [drawing.openings for drawing, _, _ in to_cut]
     if args.jobs > 1 and len(to_cut) > 1:
         with ProcessPoolExecutor(max_workers=args.jobs) as pool:
-            sizes = pool.map(cut_file, sources, targets)
+            sizes = pool.map(cut_file, sources, targets, openings)
             for (drawing, _, target), (width, height) in zip(
                 to_cut, sizes, strict=True
             ):
                 log_cut(drawing, target, width, height)
     else:
         for drawing, source, target in to_cut:
-            log_cut(drawing, target, *cut_file(source, target))
+            log_cut(drawing, target, *cut_file(source, target, drawing.openings))
 
     # A drawing that the review no longer lists leaves the app.
     for stale in OUTPUT_FOLDER.iterdir():

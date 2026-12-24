@@ -6,7 +6,7 @@ from PIL import Image
 
 from lutece_pipeline import drawings, export_bundle, load_postgres
 
-HEADER = "key,name,file\n"
+HEADER = "key,name,file,openings\n"
 PAPER = (247, 245, 238)
 INK = (40, 60, 110)
 
@@ -43,6 +43,7 @@ def test_drawings_are_read_with_their_places(tmp_path: Path) -> None:
         ("Saint-Eustache,Église,01.jpeg\n", "neither a notice nor an item"),
         ("Q1,Un lieu,01.jpeg\nQ1,Le même,02.jpeg\n", "two drawings"),
         ("Q1,Un lieu,\n", "names no file"),
+        ("Q1,Un lieu,01.jpeg,40\n", "not an odd width"),
     ],
 )
 def test_a_wrong_review_is_refused(tmp_path: Path, rows: str, message: str) -> None:
@@ -75,6 +76,22 @@ def test_the_paper_goes_and_the_drawing_stays() -> None:
     assert np.abs(colour[middle] - INK).max() <= 3
     window = (cut.height // 2 - 5, cut.width // 2)
     assert alpha[window] == 255
+
+
+def test_the_paper_seen_through_an_arch_goes_when_asked() -> None:
+    # A frame of paint around some paper, and a narrow slit in the paint.
+    sheet = Image.new("RGB", (400, 400), PAPER)
+    sheet.paste(INK, (100, 100, 300, 300))
+    sheet.paste(PAPER, (150, 150, 250, 250))
+    sheet.paste(PAPER, (118, 150, 128, 250))
+
+    whole = drawings.cut_out(sheet).getchannel("A")
+    assert whole.getpixel((100, 100)) == 255
+
+    opened = drawings.cut_out(sheet, openings=41).getchannel("A")
+    assert opened.getpixel((100, 100)) == 0
+    assert opened.getpixel((23, 100)) == 255
+    assert opened.getpixel((100, 25)) == 255
 
 
 def test_a_blank_sheet_is_refused() -> None:
@@ -126,9 +143,9 @@ def test_a_run_cuts_again_only_what_changed(
     cut: list[str] = []
     cut_file = drawings.cut_file
 
-    def counted(source: Path, target: Path) -> tuple[int, int]:
+    def counted(source: Path, target: Path, openings: int) -> tuple[int, int]:
         cut.append(source.name)
-        return cut_file(source, target)
+        return cut_file(source, target, openings)
 
     monkeypatch.setattr(drawings, "cut_file", counted)
     bourse = drawings.place_id("PA00085784")
@@ -154,8 +171,14 @@ def test_a_run_cuts_again_only_what_changed(
     assert drawings.main(["--jobs", "1", "--all"]) == 0
     assert sorted(cut) == ["a.png", "b.png"]
 
+    # Openings to clear in one drawing concern no other.
+    cut.clear()
+    review.write_text(HEADER + "PA00085784,Bourse,a.png,\nQ323767,Tour,b.png,7\n")
+    assert drawings.main(["--jobs", "1"]) == 0
+    assert cut == ["b.png"]
+
     # A drawing that the review drops leaves the app and its index.
-    review.write_text(HEADER + "Q323767,Tour,b.png\n")
+    review.write_text(HEADER + "Q323767,Tour,b.png,7\n")
     cut.clear()
     assert drawings.main(["--jobs", "1"]) == 0
     assert cut == []
