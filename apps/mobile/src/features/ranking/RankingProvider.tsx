@@ -10,6 +10,7 @@ import { supabase } from '@/lib/supabase';
 import { randomAvatar } from './pseudonym';
 import {
   LEADERBOARD_CONSENT_VERSION,
+  PseudonymRefused,
   joinLeaderboards,
   leaveLeaderboards,
   sendRankings,
@@ -125,8 +126,13 @@ export function RankingProvider({ children }: { children: ReactNode }) {
     wanted.current = null;
     try {
       await joinLeaderboards(client, chosen, picture.current);
-    } catch {
-      wanted.current = chosen;
+    } catch (error) {
+      if (error instanceof PseudonymRefused) {
+        // Asked again it would be refused again: the player chooses another.
+        await setSetting(db, WANTED, '');
+      } else {
+        wanted.current = chosen;
+      }
       return;
     }
     await enter(chosen);

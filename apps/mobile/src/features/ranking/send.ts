@@ -12,6 +12,8 @@ import {
 import { challengeSeed } from '@/features/challenges/seed';
 import { signedInPlayer } from '@/lib/supabase';
 
+import { isInsulting } from './insults';
+
 // The version of the text the player agreed to; a new text, a new version.
 export const LEADERBOARD_CONSENT_VERSION = '2026-10-19';
 
@@ -19,8 +21,12 @@ export const LEADERBOARD_CONSENT_VERSION = '2026-10-19';
 const NOT_A_PSEUDONYM = '23514';
 // A place that the server does not know yet: its seed is older than the bundle.
 const NO_PLACE = 'P0002';
+const INSULT = 'LU001';
 // The answer to a function that an older server does not have.
 const NO_FUNCTION = 'PGRST202';
+
+const WRONG_LENGTH = 'Votre pseudo doit compter de 3 à 20 caractères.';
+const NOT_ACCEPTED = 'Ce pseudo n’est pas accepté. Choisissez-en un autre.';
 
 /** Why a pseudonym was not kept, in words for the player. */
 export class PseudonymRefused extends Error {}
@@ -34,15 +40,25 @@ export type Standing = {
   isMe: boolean;
   /** The place whose drawing is the player's picture; none if they have not one. */
   avatar: string | null;
+  /** What the server calls the player by, to report them; none from an older server. */
+  player: string | null;
+  /** Whether the player who asks reported this name, and no longer sees it. */
+  hidden: boolean;
 };
+
+/** Whether the player who looks at the leaderboard may report another. */
+export function canReport({ isMe, hidden, player }: Standing): boolean {
+  return !isMe && !hidden && player !== null;
+}
 
 /** Why the server would refuse a pseudonym, before asking it; none if it may take it. */
 export function pseudonymProblem(username: string): string | null {
   // In characters, as the server counts them: an emoji is one.
   const { length } = [...username];
-  return length < 3 || length > 20
-    ? 'Votre nom doit compter de 3 à 20 caractères.'
-    : null;
+  if (length < 3 || length > 20) {
+    return WRONG_LENGTH;
+  }
+  return isInsulting(username) ? NOT_ACCEPTED : null;
 }
 
 /** Join the leaderboards under a pseudonym, or change it; with a picture when joining. */
@@ -56,7 +72,13 @@ export async function joinLeaderboards(
     .from('profiles')
     .upsert(avatar === null ? { id, username } : { id, username, avatar });
   if (error?.code === NOT_A_PSEUDONYM) {
-    throw new PseudonymRefused('Votre nom doit compter de 3 à 20 caractères.');
+    throw new PseudonymRefused(WRONG_LENGTH);
+  }
+  if (error?.code === INSULT) {
+    throw new PseudonymRefused(NOT_ACCEPTED);
+  }
+  if (error) {
+    throw error;
   }
   if (error) {
     throw error;
@@ -136,6 +158,15 @@ export async function sendRankings(
   }
 }
 
+/** Tell the developer about the name of a player, which the one who tells no longer sees. */
+export async function reportPlayer(client: SupabaseClient, player: string): Promise<void> {
+  await signedInPlayer(client);
+  const { error } = await client.rpc('report_player', { player });
+  if (error) {
+    throw error;
+  }
+}
+
 /** Leave the leaderboards: the server deletes the profile and the captures with it. */
 export async function leaveLeaderboards(client: SupabaseClient, db: SQLiteDatabase): Promise<void> {
   const id = await signedInPlayer(client);
@@ -153,6 +184,8 @@ type StandingRow = {
   captures: number;
   is_me: boolean;
   avatar?: string | null;
+  player?: string;
+  hidden?: boolean;
 };
 
 /** What a leaderboard counts: the captures since Monday midnight in Paris, or all. */
@@ -184,5 +217,7 @@ export async function fetchLeaderboard(
     captures: Number(row.captures),
     isMe: row.is_me,
     avatar: row.avatar ?? null,
+    player: row.player ?? null,
+    hidden: row.hidden ?? false,
   }));
 }

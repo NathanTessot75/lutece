@@ -31,8 +31,10 @@ import {
   type Period,
   PseudonymRefused,
   type Standing,
+  canReport,
   fetchLeaderboard,
   pseudonymProblem,
+  reportPlayer,
 } from './send';
 
 const ARRONDISSEMENTS = Array.from({ length: 20 }, (_, index) => index + 1);
@@ -207,13 +209,23 @@ function Join({ theme }: { theme: Theme }) {
 }
 
 /** A player under the podium: their place, their picture, their pseudonym and points. */
-function Row({ standing, theme }: { standing: Standing; theme: Theme }) {
+function Row({
+  standing,
+  onPlayer,
+  theme,
+}: {
+  standing: Standing;
+  onPlayer: (standing: Standing) => void;
+  theme: Theme;
+}) {
   return (
-    <View
+    <Pressable
       style={[
         styles.row,
         { backgroundColor: theme.surface, borderColor: standing.isMe ? theme.gold : theme.surface },
       ]}
+      onPress={() => onPlayer(standing)}
+      disabled={!canReport(standing)}
     >
       <Text style={[styles.rank, { color: theme.text }]}>{standing.rank}</Text>
       <Avatar place={standing.avatar} name={standing.username} size={46} theme={theme} />
@@ -230,7 +242,7 @@ function Row({ standing, theme }: { standing: Standing; theme: Theme }) {
           <Text style={[styles.meLabel, { color: theme.onGold }]}>Vous</Text>
         </View>
       )}
-    </View>
+    </Pressable>
   );
 }
 
@@ -303,6 +315,32 @@ function Board({ theme }: { theme: Theme }) {
       />,
     );
 
+  const report = ({ username, player }: Standing) =>
+    open(
+      <MessageCard
+        title="Signaler ce joueur ?"
+        message={`Si le pseudo « ${username} » est déplacé, dites-le au développeur de Lutèce. Vous ne le verrez plus.`}
+        confirm={{
+          label: 'Signaler',
+          onPress: () => {
+            if (supabase === null || player === null) {
+              return;
+            }
+            reportPlayer(supabase, player)
+              .then(() => setAsked((value) => value + 1))
+              .catch(() =>
+                open(
+                  <MessageCard
+                    title="Signalement impossible"
+                    message="Le serveur n’a pas répondu. Vérifiez votre connexion et réessayez."
+                  />,
+                ),
+              );
+          },
+        }}
+      />,
+    );
+
   return (
     <ScrollView
       style={{ backgroundColor: theme.background }}
@@ -352,10 +390,17 @@ function Board({ theme }: { theme: Theme }) {
         </Text>
       ) : (
         <View style={styles.standings}>
-          <Podium standings={standings} size="page" width={width - 32} bleed={16} theme={theme} />
+          <Podium
+            standings={standings}
+            onPlayer={report}
+            size="page"
+            width={width - 32}
+            bleed={16}
+            theme={theme}
+          />
           {/* Two players may have the same name and the same points. */}
           {standings.slice(3).map((standing, index) => (
-            <Row key={index} standing={standing} theme={theme} />
+            <Row key={index} standing={standing} onPlayer={report} theme={theme} />
           ))}
         </View>
       )}
@@ -370,6 +415,11 @@ function Board({ theme }: { theme: Theme }) {
         )}
 
       <View style={styles.footer}>
+        {!unreachable && standings?.some(canReport) === true && (
+          <Text style={[styles.note, { color: theme.secondaryText }]}>
+            Un pseudo déplacé ? Touchez le joueur pour le signaler.
+          </Text>
+        )}
         {counts.pending_review > 0 && (
           <Text style={[styles.note, { color: theme.secondaryText }]}>
             Une capture en attente compte dès que le développeur de Lutèce la valide.

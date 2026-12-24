@@ -1,12 +1,12 @@
 import { SymbolView } from 'expo-symbols';
-import { Image, StyleSheet, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 
 import { formatPoints } from '@/features/game/rarity';
 import type { Theme } from '@/lib/theme';
 import { Text } from '@/lib/typography';
 
 import { Avatar } from './Avatar';
-import type { Standing } from './send';
+import { type Standing, canReport } from './send';
 
 // Watercolours of the pipeline (`header_art`): a garland over the podium, the
 // podium itself with its numbers, and a trophy on the block of the first.
@@ -50,16 +50,27 @@ type ColumnProps = {
   size: PodiumSize;
   /** The width of the column: from one block centre to the next. */
   width: number;
+  /** Called with the player once touched; the podium is not touched without it. */
+  onPlayer?: (standing: Standing) => void;
   /** How high the column's block rises above the bottom of the watercolour. */
   rise: number;
   theme: Theme;
 };
 
-function Column({ place, standing, size, width, rise, theme }: ColumnProps) {
+function Column({ place, standing, onPlayer, size, width, rise, theme }: ColumnProps) {
   const sizes = SIZES[size];
   const first = place === 0;
+  const touched =
+    onPlayer !== undefined && standing !== undefined && canReport(standing)
+      ? () => onPlayer(standing)
+      : undefined;
   return (
-    <View style={[styles.column, { width, paddingBottom: rise }, first && styles.firstColumn]}>
+    <Pressable
+      style={[styles.column, { width, paddingBottom: rise }, first && styles.firstColumn]}
+      onPress={touched}
+      disabled={touched === undefined}
+      accessible={touched !== undefined}
+    >
       {first && <SymbolView name="crown.fill" size={sizes.crown} tintColor={theme.gold} />}
       {standing === undefined ? (
         <View
@@ -118,13 +129,14 @@ function Column({ place, standing, size, width, rise, theme }: ColumnProps) {
           accessibilityIgnoresInvertColors
         />
       )}
-    </View>
+    </Pressable>
   );
 }
 
 type Props = {
   /** The leaderboard from its first; only the first three stand on the podium. */
   standings: readonly Standing[];
+  onPlayer?: (standing: Standing) => void;
   size: PodiumSize;
   /** The width the podium has, for its garland and its watercolour. */
   width: number;
@@ -134,7 +146,7 @@ type Props = {
 };
 
 /** The three best players on the watercolour podium, under a garland, the trophy before the first. */
-export function Podium({ standings, size, width, bleed, theme }: Props) {
+export function Podium({ standings, onPlayer, size, width, bleed, theme }: Props) {
   const three = standings.slice(0, 3);
   const garland = (width + 2 * bleed) * GARLAND_RATIO;
   const art = width * SPREAD;
@@ -160,6 +172,7 @@ export function Podium({ standings, size, width, bleed, theme }: Props) {
             key={place}
             place={place}
             standing={three[place]}
+            onPlayer={onPlayer}
             size={size}
             width={art * PITCH}
             rise={artHeight * (1 - BLOCK_TOPS[place])}
