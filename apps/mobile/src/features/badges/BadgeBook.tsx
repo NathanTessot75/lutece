@@ -1,10 +1,12 @@
-import { Alert, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 
+import { useDialog } from '@/features/dialog/DialogProvider';
 import { type BadgeState, FAMILIES } from '@/features/game/badges';
 import { RAISED, TILE_RADIUS } from '@/lib/surface';
 import { type Theme, useTheme } from '@/lib/theme';
 import { Text } from '@/lib/typography';
 
+import { BadgeCard, progressLine } from './BadgeCard';
 import { BadgeIcon } from './BadgeIcon';
 import { useBadgeBook } from './useBadgeBook';
 
@@ -13,17 +15,7 @@ const GAP = 10;
 const SIDE = 16;
 const ICON_SIZE = 76;
 
-/** Where the player is with a badge not won: « 2/10 », « 3/7 jours », or « À gagner ». */
-export function progressLine({ badge, measure }: BadgeState): string {
-  // A badge won or not at once has no count to show.
-  if (measure.goal === 1) {
-    return 'À gagner';
-  }
-  const count = `${measure.reached}/${measure.goal}`;
-  return badge.unit ? `${count} ${badge.unit}` : count;
-}
-
-/** A badge: its icon, its name and where the player is; touched, its condition. */
+/** A badge: its icon, its name and where the player is; touched, it is seen from close. */
 export function BadgeTile({
   state,
   width,
@@ -33,13 +25,14 @@ export function BadgeTile({
   width: number;
   theme: Theme;
 }) {
+  const { open } = useDialog();
   const { badge, wonAt } = state;
   const won = wonAt !== null;
   const status = won ? 'Gagné' : progressLine(state);
   return (
     <Pressable
       style={[styles.tile, { width, backgroundColor: theme.surface }]}
-      onPress={() => Alert.alert(badge.name, `${badge.condition}\n\n${status}`)}
+      onPress={() => open(<BadgeCard state={state} greyed={!won} />)}
       accessibilityRole="button"
       accessibilityLabel={`${badge.name}, ${won ? status : `à gagner, ${status}`}`}
     >

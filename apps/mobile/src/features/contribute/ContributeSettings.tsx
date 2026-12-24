@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 
+import { MessageCard } from '@/features/dialog/DialogCard';
+import { useDialog } from '@/features/dialog/DialogProvider';
 import { formatCount } from '@/lib/format';
 import { RAISED, TILE_RADIUS } from '@/lib/surface';
 import { type Theme, useTheme } from '@/lib/theme';
@@ -26,30 +28,31 @@ export function ContributeSettings() {
   const theme = useTheme();
   const { available, enabled, setEnabled, sent, waiting, sending, failed, retry, erase } =
     useContribution();
+  const { open } = useDialog();
   const [erasing, setErasing] = useState(false);
 
   const confirmErase = () =>
-    Alert.alert(
-      'Supprimer vos contributions ?',
-      `Les ${photos(sent)} envoyées seront effacées du serveur avec leurs informations, et la contribution s’arrêtera. Votre collection reste sur le téléphone.`,
-      [
-        { text: 'Annuler', style: 'cancel' },
-        {
-          text: 'Supprimer',
-          style: 'destructive',
+    open(
+      <MessageCard
+        title="Supprimer vos contributions ?"
+        message={`Les ${photos(sent)} envoyées seront effacées du serveur avec leurs informations, et la contribution s’arrêtera. Votre collection reste sur le téléphone.`}
+        confirm={{
+          label: 'Supprimer',
           onPress: () => {
             setErasing(true);
             erase()
               .catch(() =>
-                Alert.alert(
-                  'Suppression impossible',
-                  'Le serveur n’a pas répondu. Vérifiez votre connexion et réessayez.',
+                open(
+                  <MessageCard
+                    title="Suppression impossible"
+                    message="Le serveur n’a pas répondu. Vérifiez votre connexion et réessayez."
+                  />,
                 ),
               )
               .finally(() => setErasing(false));
           },
-        },
-      ],
+        }}
+      />,
     );
 
   if (!available) {

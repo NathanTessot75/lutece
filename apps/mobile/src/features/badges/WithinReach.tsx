@@ -1,12 +1,13 @@
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { useDialog } from '@/features/dialog/DialogProvider';
 import { type BadgeState, withinReach } from '@/features/game/badges';
 import { SectionHeading } from '@/features/navigation/SectionHeading';
 import { CARD_RADIUS, RAISED } from '@/lib/surface';
 import { type Theme, useTheme } from '@/lib/theme';
 import { Text } from '@/lib/typography';
 
-import { progressLine } from './BadgeBook';
+import { BadgeCard, progressLine } from './BadgeCard';
 import { BadgeIcon } from './BadgeIcon';
 import { useBadgeBook } from './useBadgeBook';
 
@@ -14,6 +15,7 @@ const SHOWN = 3;
 const ICON_SIZE = 52;
 
 function Row({ state, following, theme }: { state: BadgeState; following: boolean; theme: Theme }) {
+  const { open } = useDialog();
   const { badge, measure } = state;
   const status = progressLine(state);
   const share = measure.goal === 0 ? 0 : measure.reached / measure.goal;
@@ -24,7 +26,7 @@ function Row({ state, following, theme }: { state: BadgeState; following: boolea
         following && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.separator },
         pressed && styles.pressed,
       ]}
-      onPress={() => Alert.alert(badge.name, `${badge.condition}\n\n${status}`)}
+      onPress={() => open(<BadgeCard state={state} greyed={false} />)}
       accessibilityRole="button"
       accessibilityLabel={`${badge.name}, ${badge.condition} ${status}`}
     >

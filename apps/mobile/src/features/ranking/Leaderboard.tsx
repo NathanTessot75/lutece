@@ -1,7 +1,6 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -17,6 +16,8 @@ import Animated, {
   withSpring,
 } from 'react-native-reanimated';
 
+import { MessageCard } from '@/features/dialog/DialogCard';
+import { useDialog } from '@/features/dialog/DialogProvider';
 import { formatPoints } from '@/features/game/rarity';
 import { supabase } from '@/lib/supabase';
 import { RAISED, RAISED_LOW, TILE_RADIUS } from '@/lib/surface';
@@ -238,6 +239,7 @@ function Row({ standing, theme }: { standing: Standing; theme: Theme }) {
  */
 function Board({ theme }: { theme: Theme }) {
   const { counts, sending, failed, retry, leave, round } = useRanking();
+  const { open } = useDialog();
   const [period, setPeriod] = useState<Period>('week');
   const [scope, setScope] = useState<number | null>(null);
   const [standings, setStandings] = useState<Standing[] | null>(null);
@@ -277,24 +279,27 @@ function Board({ theme }: { theme: Theme }) {
   };
 
   const confirmLeave = () =>
-    Alert.alert(
-      'Quitter les classements ?',
-      'Votre nom et vos captures seront effacés du serveur. Votre collection reste sur le téléphone.',
-      [
-        { text: 'Annuler', style: 'cancel' },
-        {
-          text: 'Quitter',
-          style: 'destructive',
+    open(
+      <MessageCard
+        title="Quitter les classements ?"
+        message="Votre nom et vos captures seront effacés du serveur. Votre collection reste sur le téléphone."
+        confirm={{
+          label: 'Quitter',
           onPress: () => {
             setLeaving(true);
             leave()
               .catch(() =>
-                Alert.alert('Impossible de quitter', 'Le serveur n’a pas répondu. Réessayez plus tard.'),
+                open(
+                  <MessageCard
+                    title="Impossible de quitter"
+                    message="Le serveur n’a pas répondu. Réessayez plus tard."
+                  />,
+                ),
               )
               .finally(() => setLeaving(false));
           },
-        },
-      ],
+        }}
+      />,
     );
 
   return (

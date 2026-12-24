@@ -12,6 +12,7 @@ import { DailyChallengeProvider } from '@/features/challenges/DailyChallengeProv
 import { CollectProvider } from '@/features/collect/CollectProvider';
 import { CapturesProvider } from '@/features/collection/CapturesProvider';
 import { ContributeProvider } from '@/features/contribute/ContributeProvider';
+import { DialogProvider } from '@/features/dialog/DialogProvider';
 import { RankingProvider } from '@/features/ranking/RankingProvider';
 import { WelcomeGate } from '@/features/welcome/WelcomeGate';
 import { useNavigationTheme, useTheme } from '@/lib/theme';
@@ -68,26 +69,28 @@ export default function RootLayout() {
                     <RankingProvider>
                       <DailyChallengeProvider>
                         <WelcomeGate>
-                          <Stack screenOptions={HEADER_FACES}>
-                            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-                            {/* The page of a monument rises from the bottom, over what showed it. */}
-                            <Stack.Screen
-                              name="monument/[id]"
-                              options={{ presentation: 'modal', headerShown: false }}
-                            />
-                            <Stack.Screen
-                              name="quiz/[id]"
-                              options={{ presentation: 'fullScreenModal', headerShown: false }}
-                            />
-                            <Stack.Screen
-                              name="welcome"
-                              options={{ presentation: 'fullScreenModal', headerShown: false }}
-                            />
-                            {/* Opened from the page of a monument, a group rises as a sheet:
-                                its own button lowers it, without a navigation bar. */}
-                            <Stack.Screen name="series/[slug]" options={groupOptions} />
-                            <Stack.Screen name="arrondissement/[number]" options={groupOptions} />
-                          </Stack>
+                          <DialogProvider>
+                            <Stack screenOptions={HEADER_FACES}>
+                              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                              {/* The page of a monument rises from the bottom, over what showed it. */}
+                              <Stack.Screen
+                                name="monument/[id]"
+                                options={{ presentation: 'modal', headerShown: false }}
+                              />
+                              <Stack.Screen
+                                name="quiz/[id]"
+                                options={{ presentation: 'fullScreenModal', headerShown: false }}
+                              />
+                              <Stack.Screen
+                                name="welcome"
+                                options={{ presentation: 'fullScreenModal', headerShown: false }}
+                              />
+                              {/* Opened from the page of a monument, a group rises as a sheet:
+                                  its own button lowers it, without a navigation bar. */}
+                              <Stack.Screen name="series/[slug]" options={groupOptions} />
+                              <Stack.Screen name="arrondissement/[number]" options={groupOptions} />
+                            </Stack>
+                          </DialogProvider>
                         </WelcomeGate>
                       </DailyChallengeProvider>
                     </RankingProvider>
