@@ -182,6 +182,7 @@ function Join({ theme }: { theme: Theme }) {
         onChangeText={setName}
         placeholder="Votre nom"
         placeholderTextColor={theme.secondaryText}
+        selectionColor={theme.accent}
         maxLength={20}
         autoCorrect={false}
         autoCapitalize="none"

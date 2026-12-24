@@ -121,6 +121,7 @@ function Filters({ filter, onFilter, search, onSearch, onPlaced, field, theme }:
             onChangeText={onSearch}
             placeholder="Nom ou numéro"
             placeholderTextColor={theme.secondaryText}
+            selectionColor={theme.accent}
             autoCorrect={false}
             clearButtonMode="while-editing"
             returnKeyType="search"

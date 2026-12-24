@@ -115,6 +115,7 @@ export function Pseudonym({ shown, onNext }: PageProps) {
                   }}
                   placeholder="Votre pseudo"
                   placeholderTextColor={theme.secondaryText}
+                  selectionColor={theme.accent}
                   maxLength={20}
                   autoCorrect={false}
                   autoCapitalize="none"
