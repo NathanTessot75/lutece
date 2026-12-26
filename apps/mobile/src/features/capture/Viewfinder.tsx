@@ -1,6 +1,14 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { type Ref, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Linking,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export type ViewfinderHandle = {
   /** Take a picture and give where the camera wrote it; nothing without a camera. */
@@ -16,6 +24,10 @@ type Props = {
 const PICTURE_QUALITY = 0.8;
 // A camera that does not answer must not hold a capture back.
 const PICTURE_TIMEOUT_MS = 4000;
+// On a screen shorter than this, the words about the camera stand right under
+// the compass, clear of the monument drawn in the middle.
+const SHORT_SCREEN = 700;
+const UNDER_COMPASS = 60;
 
 function giveUp(): Promise<null> {
   return new Promise((resolve) => setTimeout(() => resolve(null), PICTURE_TIMEOUT_MS));
@@ -27,6 +39,8 @@ function giveUp(): Promise<null> {
  */
 export function Viewfinder({ ref, active }: Props) {
   const [permission, request] = useCameraPermissions();
+  const { height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const camera = useRef<CameraView>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -74,7 +88,9 @@ export function Viewfinder({ ref, active }: Props) {
           onMountError={() => setFailed(true)}
         />
       ) : active ? (
-        <View style={styles.missing}>
+        <View
+          style={[styles.missing, height < SHORT_SCREEN && { top: insets.top + UNDER_COMPASS }]}
+        >
           <Text style={styles.missingText}>
             {failed
               ? 'Caméra indisponible : la capture se fera sans photo.'
@@ -105,7 +121,7 @@ const styles = StyleSheet.create({
     right: 0,
     alignItems: 'center',
     gap: 14,
-    paddingHorizontal: 32,
+    paddingHorizontal: 24,
   },
   missingText: {
     color: '#C7C7CC',

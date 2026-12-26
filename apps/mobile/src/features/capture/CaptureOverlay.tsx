@@ -1,6 +1,6 @@
 import { type SFSymbol, SymbolView } from 'expo-symbols';
 import { useEffect } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, {
   FadeIn,
   FadeInUp,
@@ -58,6 +58,9 @@ const MARK_SIZE = 160;
 const FRAME_SIZE = 230;
 const CORNER = 30;
 const LINE = 4;
+// What is written of the monument aimed at: a name on two lines, and its chips.
+const AIM_HEIGHT = 90;
+const AIM_GAP = 12;
 
 /** A compass whose needle keeps to the north while the phone turns. */
 function Compass({ reading }: { reading: CompassReading | null }) {
@@ -96,10 +99,19 @@ function Chip({ icon, text, color = '#FFFFFF' }: { icon: SFSymbol; text: string;
   );
 }
 
-/** A monument drawn faintly in the middle of the screen, in the corners of a square: what to aim at. */
-function Mark() {
+/**
+ * A monument drawn faintly in the middle of the screen, in the corners of a
+ * square: what to aim at. On a short screen it stands higher, clear of the
+ * name written under it.
+ */
+function Mark({ aimBottom }: { aimBottom: number }) {
+  const { height } = useWindowDimensions();
+  const lowest = height - aimBottom - AIM_HEIGHT - AIM_GAP - FRAME_SIZE;
   return (
-    <View pointerEvents="none" style={styles.frame}>
+    <View
+      pointerEvents="none"
+      style={[styles.frame, { top: Math.min((height - FRAME_SIZE) / 2, lowest) }]}
+    >
       <View style={[styles.corner, styles.topLeft]} />
       <View style={[styles.corner, styles.topRight]} />
       <View style={[styles.corner, styles.bottomLeft]} />
@@ -148,7 +160,7 @@ export function CaptureOverlay({ compass, aimed, waiting, message, collected, ai
           <Text style={styles.messageText}>{message.text}</Text>
         </Animated.View>
       )}
-      <Mark />
+      <Mark aimBottom={aimBottom} />
       <View pointerEvents="box-none" style={[styles.aim, { bottom: aimBottom }]}>
         {waiting === 'photo' ? (
           <Chip icon="hourglass" text="Analyse…" />
@@ -257,11 +269,9 @@ const styles = StyleSheet.create({
   },
   frame: {
     position: 'absolute',
-    top: '50%',
     left: '50%',
     width: FRAME_SIZE,
     height: FRAME_SIZE,
-    marginTop: -FRAME_SIZE / 2,
     marginLeft: -FRAME_SIZE / 2,
     alignItems: 'center',
     justifyContent: 'center',

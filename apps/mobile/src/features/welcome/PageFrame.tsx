@@ -26,6 +26,8 @@ export type Room = { width: number; height: number };
 export const BARS_TOP = 8;
 const TITLE_TOP = 34;
 const MARGIN = 24;
+// Narrower than this, the lines that a text sets for itself do not fit.
+const OWN_LINES_FROM = 390;
 
 /** Draws its child once it knows the room there is for it. */
 export function Measured({ children }: { children: (room: Room) => ReactNode }) {
@@ -54,6 +56,7 @@ type FrameProps = {
 export function PageFrame({ title, text, children, footer }: FrameProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   return (
     <View
       style={[styles.page, { paddingTop: insets.top + TITLE_TOP, paddingBottom: insets.bottom + 12 }]}
@@ -65,7 +68,9 @@ export function PageFrame({ title, text, children, footer }: FrameProps) {
       >
         {title}
       </Text>
-      <Text style={[styles.text, { color: theme.secondaryText }]}>{text}</Text>
+      <Text style={[styles.text, { color: theme.secondaryText }]}>
+        {width < OWN_LINES_FROM ? text.replaceAll('\n', ' ') : text}
+      </Text>
       {children}
       <View style={styles.footer}>{footer}</View>
     </View>

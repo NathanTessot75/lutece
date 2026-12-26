@@ -86,6 +86,12 @@ const TITLE_DELAY_MS = 130;
 const BOUNCE = { damping: 14, stiffness: 240, mass: 1 };
 
 const HEADING_HEIGHT = 116;
+// What a card of the collection adds to its width, for its number and its name.
+const CARD_TEXT_HEIGHT = 61;
+// The part that rises from the bottom, but for the safe area; and the line
+// that the place of the day adds to it.
+const SHEET_HEIGHT = 224;
+const DAILY_LINE_HEIGHT = 17;
 // How far the wave under the title hangs over the collection.
 const WAVE_DROP = 14;
 // A wave and the part it ends overlap, for no line to show between them.
@@ -163,8 +169,10 @@ function Flight({
   const [landed, setLanded] = useState(false);
   const size = cardSize(width);
   const headingBottom = insets.top + HEADING_HEIGHT;
-  // The row of the place, a little above the middle of the screen.
-  const rowTop = Math.round(height * 0.4);
+  // The row of the place, a little above the middle of the screen; higher on a
+  // short one, for the card to stay clear of what rises from the bottom.
+  const sheetTop = height - insets.bottom - SHEET_HEIGHT - (daily ? DAILY_LINE_HEIGHT : 0);
+  const rowTop = Math.round(Math.min(height * 0.4, sheetTop - size - CARD_TEXT_HEIGHT));
   const cardLeft = MARGIN + around.column * (size + GAP);
   // The photo comes from the right, but there is no room there for the last column.
   const side = around.column === COLUMNS - 1 ? -1 : 1;

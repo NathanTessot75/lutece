@@ -1,4 +1,10 @@
-import { Image, type ImageSourcePropType, StyleSheet, View } from 'react-native';
+import {
+  Image,
+  type ImageSourcePropType,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 
 import { useTheme } from '@/lib/theme';
 import { Text, fonts } from '@/lib/typography';
@@ -10,6 +16,8 @@ const ROOM = 106;
 const HEIGHT = 190;
 const FOOT = 48;
 const FOCUS_FROM_RIGHT = 60;
+// On a narrower screen the picture is smaller, to stay clear of the title.
+const FULL_SIZE_FROM = 402;
 
 type Props = {
   title: string;
@@ -31,7 +39,9 @@ type Props = {
 export function PageHeader({ title, source, focus = 0.5, height = HEIGHT, foot = FOOT }: Props) {
   const theme = useTheme();
   const asset = Image.resolveAssetSource(source);
-  const width = (height * asset.width) / asset.height;
+  const scale = Math.min(1, useWindowDimensions().width / FULL_SIZE_FROM);
+  const shownHeight = height * scale;
+  const width = (shownHeight * asset.width) / asset.height;
   return (
     <View style={styles.header}>
       {/* A plate of the background, its edges fading into the stone, keeps the
@@ -52,9 +62,9 @@ export function PageHeader({ title, source, focus = 0.5, height = HEIGHT, foot =
           styles.picture,
           {
             width,
-            height,
-            bottom: -foot,
-            right: FOCUS_FROM_RIGHT - width * (1 - focus),
+            height: shownHeight,
+            bottom: -foot * scale,
+            right: FOCUS_FROM_RIGHT * scale - width * (1 - focus),
           },
         ]}
         resizeMode="contain"
