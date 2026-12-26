@@ -130,7 +130,7 @@ Page 6 :
 
 ## 8. Onglets et carte
 
-Onglets : « Carte », « Collection », « Photo », « Défis », « Profil ».
+Onglets : « Carte », « Collection », « Défis », « Profil », écrits sous leur icône. Celui du milieu n'a que son icône ; VoiceOver le lit « Photo ».
 
 Sur la carte, toucher un lieu montre une fiche : [nom du lieu], puis une ligne comme « Hôtel · XVIIe siècle ». Pour un lieu impossible à capturer, elle finit par « consultation seule » (aucun aujourd'hui).
 

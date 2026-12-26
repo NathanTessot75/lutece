@@ -15,15 +15,16 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { TAB_BAR_HEIGHT, TAB_BAR_SIDE_MARGIN, tabBarBottom } from '@/lib/tabBar';
 import { NIGHT, type Theme } from '@/lib/theme';
+import { Text } from '@/lib/typography';
 
 export type TabBarProps = Pick<BottomTabBarProps, 'state' | 'navigation' | 'insets'>;
 
 type TabLook = {
-  /** Not shown: read by VoiceOver. */
+  /** Read by VoiceOver, and written under the icon unless it is large. */
   label: string;
   icon: SFSymbol;
   selectedIcon: SFSymbol;
-  /** Shown bigger than the others. */
+  /** Shown bigger than the others, alone in its tab. */
   large?: boolean;
 };
 
@@ -44,8 +45,10 @@ const LOOKS: Record<string, TabLook> = {
 
 // Between the edge of the pill and the selection.
 const INSET = 4;
-const ICON_SIZE = 28;
+const ICON_SIZE = 26;
 const LARGE_ICON_SIZE = 40;
+// The names keep the width of their tab, whatever the size of text of the phone.
+const LABEL_MAX_SCALE = 1.15;
 // How much the selection grows while a finger holds it.
 const LIFT_SCALE = 0.16;
 // The selection moves like the system's: quick, with a little give.
@@ -221,6 +224,15 @@ export function TabBar({ state, navigation, insets, theme }: TabBarProps & { the
                   tintColor={color}
                   type="monochrome"
                 />
+                {!look.large && (
+                  <Text
+                    style={[styles.label, { color }]}
+                    numberOfLines={1}
+                    maxFontSizeMultiplier={LABEL_MAX_SCALE}
+                  >
+                    {look.label}
+                  </Text>
+                )}
               </View>
             );
           })}
@@ -257,5 +269,10 @@ const styles = StyleSheet.create({
     height: '100%',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 2,
+  },
+  label: {
+    fontSize: 11,
+    fontWeight: '600',
   },
 });
