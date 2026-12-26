@@ -39,7 +39,10 @@ export function BadgeTile({
       <BadgeIcon badge={badge} size={ICON_SIZE} greyed={!won} />
       <Text
         style={[styles.name, { color: won ? theme.text : theme.secondaryText }]}
-        numberOfLines={2}
+        // A long word alone is set a little smaller rather than cut in two.
+        numberOfLines={badge.name.includes(' ') ? 2 : 1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.8}
       >
         {badge.name}
       </Text>

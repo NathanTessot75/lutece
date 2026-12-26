@@ -41,6 +41,9 @@ const SIZES = {
   card: { first: 62, other: 48, crown: 22, trophy: 174, name: 14, belowGarland: 10 },
 } as const;
 
+// A longer name takes two lines: on one, it would be too small to read.
+const ONE_LINE_NAME = 13;
+
 // The places from left to right: the second, the first, the third.
 const ORDER = [1, 0, 2] as const;
 
@@ -100,7 +103,7 @@ function Column({ place, standing, onPlayer, size, width, rise, theme }: ColumnP
           styles.name,
           { color: theme.text, fontSize: sizes.name, maxWidth: first ? '100%' : '80%' },
         ]}
-        numberOfLines={1}
+        numberOfLines={(standing?.username.length ?? 0) > ONE_LINE_NAME ? 2 : 1}
         adjustsFontSizeToFit
         minimumFontScale={0.55}
       >
@@ -111,7 +114,12 @@ function Column({ place, standing, onPlayer, size, width, rise, theme }: ColumnP
           <Text style={[styles.meLabel, { color: theme.onGold }]}>Vous</Text>
         </View>
       )}
-      <Text style={[styles.points, { color: theme.secondaryText }]} numberOfLines={1}>
+      <Text
+        style={[styles.points, { color: theme.secondaryText }]}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.7}
+      >
         {standing === undefined ? ' ' : formatPoints(standing.points)}
       </Text>
       {first && (
@@ -217,6 +225,7 @@ const styles = StyleSheet.create({
   name: {
     marginTop: 4,
     fontWeight: '700',
+    textAlign: 'center',
   },
   me: {
     borderRadius: 999,
@@ -228,6 +237,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   points: {
+    maxWidth: '86%',
     fontSize: 13,
     fontVariant: ['tabular-nums'],
     marginBottom: 6,
