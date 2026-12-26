@@ -11,7 +11,7 @@ import { useCaptures } from '@/features/collection/CapturesProvider';
 import { advancesOf, formatProgress, isComplete } from '@/features/game/progress';
 import { formatPoints } from '@/features/game/rarity';
 import { useGroups } from '@/features/progress/useGroups';
-import { NIGHT } from '@/lib/theme';
+import { NIGHT, useTheme } from '@/lib/theme';
 import { Text, fonts } from '@/lib/typography';
 
 // The points come after the title, then the progress, the badges won and the buttons.
@@ -38,6 +38,8 @@ type Props = {
 /** What a capture and its quiz brought, over the photo of the player. */
 export function Recap({ title, gains, total, captured, children }: Props) {
   const theme = NIGHT;
+  // The badges are watercolours, half transparent: they need the light of the page.
+  const light = useTheme();
   const insets = useSafeAreaInsets();
   // The tables lie in the middle of the screen, whatever the title and the buttons take.
   const [titleHeight, setTitleHeight] = useState(0);
@@ -136,17 +138,21 @@ export function Recap({ title, gains, total, captured, children }: Props) {
                 .mass(1)
                 .stiffness(240)
                 .damping(14)}
-              style={[styles.card, styles.badges, { borderColor: theme.accent }]}
+              style={[
+                styles.card,
+                styles.badges,
+                { borderColor: theme.accent, backgroundColor: light.surface },
+              ]}
             >
-              <Text style={[styles.badgesTitle, { color: theme.accent }]}>
+              <Text style={[styles.badgesTitle, { color: light.rarity.légendaire }]}>
                 {won.length > 1 ? 'Badges gagnés !' : 'Badge gagné !'}
               </Text>
               {won.map(({ badge }) => (
                 <View key={badge.slug} style={styles.line}>
                   <BadgeIcon badge={badge} size={BADGE_ICON_SIZE} greyed={false} />
                   <View style={styles.text}>
-                    <Text style={[styles.label, { color: theme.text }]}>{badge.name}</Text>
-                    <Text style={[styles.condition, { color: theme.secondaryText }]}>
+                    <Text style={[styles.badge, { color: light.text }]}>{badge.name}</Text>
+                    <Text style={[styles.condition, { color: light.secondaryText }]}>
                       {badge.condition}
                     </Text>
                   </View>
@@ -269,6 +275,10 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     textAlign: 'center',
     paddingTop: 4,
+  },
+  badge: {
+    fontSize: 16,
+    fontWeight: '600',
   },
   condition: {
     fontSize: 13,
