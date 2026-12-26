@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { SymbolView } from 'expo-symbols';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -36,6 +36,17 @@ export function Quiz({ asked, lastLabel, onDone, onClose }: Props) {
   const last = index === asked.length - 1;
   // Once an answer is known, leaving and coming back would be a second try.
   const untouched = index === 0 && chosen === null;
+
+  // On a short screen the anecdote ends under the button: the page goes down
+  // to it by itself, and back up for the next question.
+  const page = useRef<ScrollView>(null);
+  const follow = () => {
+    if (chosen === null) {
+      page.current?.scrollTo({ y: 0, animated: false });
+    } else {
+      page.current?.scrollToEnd();
+    }
+  };
 
   const answer = (choice: string) => {
     const good = choice === question.answer;
@@ -87,7 +98,12 @@ export function Quiz({ asked, lastLabel, onDone, onClose }: Props) {
           </Animated.View>
         )}
       </View>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        ref={page}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+        onContentSizeChange={follow}
+      >
         <Animated.View key={index} entering={FadeInDown.duration(300)} style={styles.question}>
           <Text style={[styles.asked, { color: theme.text }]}>{question.question}</Text>
           {shuffledAnswers(question).map((choice) => {
