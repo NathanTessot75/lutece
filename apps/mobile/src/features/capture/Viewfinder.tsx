@@ -8,7 +8,10 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { pinched } from './zoom';
 
 export type ViewfinderHandle = {
   /** Take a picture and give where the camera wrote it; nothing without a camera. */
@@ -44,6 +47,7 @@ export function Viewfinder({ ref, active }: Props) {
   const camera = useRef<CameraView>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [zoom, setZoom] = useState(0);
   const allowed = permission?.granted ?? false;
   // Asked once the page is open, not while a finger is still bringing it.
   const undecided = permission?.status === 'undetermined';
@@ -68,6 +72,15 @@ export function Viewfinder({ ref, active }: Props) {
     },
   }));
 
+  // Every photo starts from the whole view.
+  if (!active && zoom !== 0) {
+    setZoom(0);
+  }
+  const pinch = Gesture.Pinch()
+    .enabled(active)
+    .runOnJS(true)
+    .onChange(({ scaleChange }) => setZoom((before) => pinched(before, scaleChange)));
+
   const allow = () => {
     if (permission?.canAskAgain === false) {
       void Linking.openSettings();
@@ -79,14 +92,19 @@ export function Viewfinder({ ref, active }: Props) {
   return (
     <View style={styles.frame}>
       {allowed && !failed ? (
-        <CameraView
-          ref={camera}
-          style={StyleSheet.absoluteFill}
-          facing="back"
-          active={active}
-          onCameraReady={() => setReady(true)}
-          onMountError={() => setFailed(true)}
-        />
+        <GestureDetector gesture={pinch}>
+          <View style={StyleSheet.absoluteFill}>
+            <CameraView
+              ref={camera}
+              style={StyleSheet.absoluteFill}
+              facing="back"
+              active={active}
+              zoom={zoom}
+              onCameraReady={() => setReady(true)}
+              onMountError={() => setFailed(true)}
+            />
+          </View>
+        </GestureDetector>
       ) : active ? (
         <View
           style={[styles.missing, height < SHORT_SCREEN && { top: insets.top + UNDER_COMPASS }]}
