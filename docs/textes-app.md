@@ -101,6 +101,7 @@ La question elle-même est écrite par Apple ; dessous, l'iPhone affiche notre p
 
 - **Position** : Pour afficher les monuments autour de vous et vérifier que vous êtes devant au moment de la capture.
 - **Appareil photo** : Pour photographier les monuments que vous capturez.
+- **Mouvements** (demande jamais affichée, Apple exige seulement que la phrase existe) : Lutèce ne lit pas les mouvements de votre iPhone.
 
 ---
 

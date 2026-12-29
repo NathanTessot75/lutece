@@ -97,7 +97,7 @@
           "locationWhenInUsePermission": "Pour afficher les monuments autour de vous et vérifier que vous êtes devant au moment de la capture.",
           "locationAlwaysAndWhenInUsePermission": false,
           "locationAlwaysPermission": false,
-          "motionUsagePermission": false
+          "motionUsagePermission": "Lutèce ne lit pas les mouvements de votre iPhone."
         }
       ],
       [
