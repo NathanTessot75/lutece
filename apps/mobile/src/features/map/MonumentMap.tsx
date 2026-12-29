@@ -1,11 +1,11 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { SymbolView } from 'expo-symbols';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import MapView, { type LatLng, Marker, Polygon, type Region } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { type MonumentPlace, getFootprint } from '@/db/monuments';
+import { type MonumentPlace, getFootprint, getPlace } from '@/db/monuments';
 import { useCaptures } from '@/features/collection/CapturesProvider';
 import { useLocationAccess } from '@/lib/location';
 import { useTabBarRoom } from '@/lib/tabBar';
@@ -13,7 +13,7 @@ import { type Theme, useTheme } from '@/lib/theme';
 import { Text } from '@/lib/typography';
 
 import { type Outline, parseFootprint } from './footprint';
-import { NEIGHBOURHOOD_SPAN, PARIS, isInParis } from './grid';
+import { NEIGHBOURHOOD_SPAN, PARIS, PLACE_SPAN, isInParis } from './grid';
 import { type Mark, loadMarks } from './marks';
 import { SelectedMonumentCard } from './SelectedMonumentCard';
 
@@ -43,6 +43,11 @@ function around({ latitude, longitude }: LatLng): Region {
     latitudeDelta: NEIGHBOURHOOD_SPAN,
     longitudeDelta: NEIGHBOURHOOD_SPAN,
   };
+}
+
+/** The map on one monument. Its height decides: the width would show less of the streets. */
+function closeTo({ lat, lon }: MonumentPlace): Region {
+  return { latitude: lat, longitude: lon, latitudeDelta: PLACE_SPAN, longitudeDelta: PLACE_SPAN / 4 };
 }
 
 function hasPin(marks: Mark[], monument: MonumentPlace): boolean {
@@ -132,7 +137,14 @@ function Group({ count, color, theme }: { count: number; color: string; theme: T
   );
 }
 
-export function MonumentMap() {
+type Props = {
+  /** A monument to show with its pin selected, asked by another page; none otherwise. */
+  wantedId: string | null;
+  /** Changes with every request, even for the same monument. */
+  asked: string | null;
+};
+
+export function MonumentMap({ wantedId, asked }: Props) {
   const db = useSQLiteContext();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -149,6 +161,12 @@ export function MonumentMap() {
   const ready = useRef(false);
   const touched = useRef(false);
   const centred = useRef(false);
+  // The monument that another page asked for, until the map is touched: it stays
+  // selected while the map travels to its pin.
+  const awaited = useRef<string | null>(null);
+  // Whether it was selected that way: the map, which selected nothing itself,
+  // will not say that a touch beside the pin deselects it.
+  const selectedByPage = useRef(false);
   const [marks, setMarks] = useState<Mark[]>([]);
   const [selection, setSelection] = useState<Selection | null>(null);
   const [located, setLocated] = useState(false);
@@ -163,12 +181,18 @@ export function MonumentMap() {
       if (load === latestLoad.current) {
         setMarks(loaded);
         // A monument that no longer has its own pin is no longer selected.
-        setSelection((current) => (current && hasPin(loaded, current.monument) ? current : null));
+        setSelection((current) =>
+          current &&
+          (hasPin(loaded, current.monument) || current.monument.id === awaited.current)
+            ? current
+            : null,
+        );
       }
     });
   };
 
   const select = (monument: MonumentPlace) => {
+    selectedByPage.current = false;
     setSelection({ monument, outlines: [] });
     void getFootprint(db, monument.id).then((footprint) => {
       if (footprint !== null) {
@@ -183,6 +207,29 @@ export function MonumentMap() {
   const deselect = (monument: MonumentPlace) => {
     setSelection((current) => (current?.monument.id === monument.id ? null : current));
   };
+
+  useEffect(() => {
+    if (wantedId === null) {
+      return;
+    }
+    let current = true;
+    void Promise.all([getPlace(db, wantedId), getFootprint(db, wantedId)]).then(
+      ([monument, footprint]) => {
+        if (current && monument !== null) {
+          // The map no longer goes to the player by itself.
+          touched.current = true;
+          awaited.current = monument.id;
+          selectedByPage.current = true;
+          const outlines = footprint === null ? [] : parseFootprint(footprint);
+          setSelection({ monument, outlines });
+          map.current?.animateToRegion(closeTo(monument), MOVE_DURATION_MS);
+        }
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [db, wantedId, asked]);
 
   const zoomInto = ({ latitude, longitude }: LatLng) => {
     map.current?.animateToRegion(
@@ -220,6 +267,7 @@ export function MonumentMap() {
     if (!location.granted) {
       location.ask();
     } else if (position.current !== null) {
+      awaited.current = null;
       map.current?.animateToRegion(around(position.current), MOVE_DURATION_MS);
     }
   };
@@ -247,6 +295,13 @@ export function MonumentMap() {
         }}
         onTouchStart={() => {
           touched.current = true;
+          awaited.current = null;
+        }}
+        onPress={() => {
+          if (selectedByPage.current) {
+            selectedByPage.current = false;
+            setSelection(null);
+          }
         }}
         onRegionChangeComplete={showRegion}
         onUserLocationChange={({ nativeEvent }) => {

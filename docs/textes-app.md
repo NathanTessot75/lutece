@@ -192,6 +192,8 @@ Boutons « Jouer le quiz » et « Plus tard », ou « Continuer » s'il n'y a pa
 
 État : « Capturé », « À capturer », et pour un lieu impossible à capturer (aucun aujourd'hui) « Consultation seule : sous terre » ou « Consultation seule : emplacement à préciser ».
 
+À droite de la rareté, un bouton : « Voir sur la carte ».
+
 Si l'essentiel ne se voit pas de la rue : « Ce qui est protégé ici est à l’intérieur ou sur cour : de la rue, on voit le bâtiment qui l’abrite. »
 
 **Anecdotes**

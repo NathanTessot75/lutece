@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
 import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import type { Capture } from '@/db/captures';
@@ -7,6 +8,7 @@ import { photoUri } from '@/features/capture/photos';
 import { useCaptures } from '@/features/collection/CapturesProvider';
 import { advancesOf, formatProgress, isComplete } from '@/features/game/progress';
 import { tierLabel } from '@/features/game/rarity';
+import { useShowOnMap } from '@/features/map/useShowOnMap';
 import { capitalize, formatArrondissement, formatCentury } from '@/lib/format';
 import { CARD_RADIUS, RAISED } from '@/lib/surface';
 import { type Theme, useTheme } from '@/lib/theme';
@@ -150,6 +152,7 @@ export function MonumentPage({ monument, capture }: Props) {
   const caveat = describeCaveat(monument);
   const tier = monument.rarityTier;
   const router = useRouter();
+  const showOnMap = useShowOnMap();
   const groups = useGroups();
   const { byMonument } = useCaptures();
   const advances = groups === null ? [] : advancesOf(monument, groups, byMonument);
@@ -179,6 +182,21 @@ export function MonumentPage({ monument, capture }: Props) {
               </Text>
             </View>
           )}
+          <Pressable
+            style={({ pressed }) => [
+              styles.status,
+              styles.map,
+              { backgroundColor: theme.surface },
+              pressed && styles.pressed,
+            ]}
+            onPress={() => showOnMap(monument.id)}
+            accessibilityRole="button"
+            accessibilityLabel="Voir sur la carte"
+            hitSlop={8}
+          >
+            <SymbolView name="map.fill" size={14} tintColor={theme.accent} type="monochrome" />
+            <Text style={[styles.statusText, { color: theme.accent }]}>Voir sur la carte</Text>
+          </Pressable>
         </View>
         {caveat !== null && (
           <Text style={[styles.caveat, { color: theme.secondaryText }]}>{caveat}</Text>
@@ -308,6 +326,17 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     paddingHorizontal: 8.5,
     paddingVertical: 3.5,
+  },
+  // A button, apart from what the chips say: on the right, raised like the cards.
+  map: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginLeft: 'auto',
+    ...RAISED,
+  },
+  pressed: {
+    transform: [{ scale: 0.96 }],
   },
   statusText: {
     fontSize: 13,

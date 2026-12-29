@@ -13,6 +13,9 @@ export const PARIS: Region = {
 /** What the map shows around a person: a few streets. */
 export const NEIGHBOURHOOD_SPAN = 0.008;
 
+/** What the map shows around one monument: close enough for each to have its own pin. */
+export const PLACE_SPAN = 0.004;
+
 /** Where the monuments of the bundle are, with some room around. */
 const PARIS_BOUNDS: Bounds = { south: 48.8, north: 48.92, west: 2.2, east: 2.5 };
 

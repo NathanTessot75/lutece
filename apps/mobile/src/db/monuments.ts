@@ -228,6 +228,11 @@ export async function listAllPlaces(db: SQLiteDatabase): Promise<MonumentPlace[]
   return db.getAllAsync<MonumentPlace>(ALL_PLACES);
 }
 
+/** One place, with its reference point. */
+export async function getPlace(db: SQLiteDatabase, id: string): Promise<MonumentPlace | null> {
+  return db.getFirstAsync<MonumentPlace>(`${ALL_PLACES} where id = $id`, { $id: id });
+}
+
 /** How many places the app knows. */
 export async function countMonuments(db: SQLiteDatabase): Promise<number> {
   const row = await db.getFirstAsync<{ count: number }>('select count(*) as count from monuments');
