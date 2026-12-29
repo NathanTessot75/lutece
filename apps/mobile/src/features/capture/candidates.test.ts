@@ -5,8 +5,9 @@ import {
   allowedDistance,
   coneHalfWidth,
   findCandidates,
+  vouchedDistance,
 } from './candidates';
-import { HERE, block } from './testing';
+import { HERE, at, block } from './testing';
 
 const PRECISE: Fix = { ...HERE, accuracyM: 5 };
 const NORTH: Compass = { headingDeg: 0, level: 3 };
@@ -24,14 +25,27 @@ function ids(fix: Fix, compass: Compass | null, targets: Target[], inSight = tru
 describe('allowedDistance', () => {
   it.each([
     // [accuracy of the GPS, reach of the monument, distance allowed]
-    [5, 0, 50],
-    [40, 0, 80],
+    [5, 0, 100],
+    [40, 0, 100],
+    [60, 0, 120],
     [100, 0, 150],
     [5, 272, 272],
     [100, 60, 150],
     [100, 800, 800],
   ])('with a fix within %d m and a reach of %d m, allows %d m', (accuracy, reach, expected) => {
     expect(allowedDistance(accuracy, reach)).toBe(expected);
+  });
+});
+
+describe('vouchedDistance', () => {
+  it.each([
+    [5, 0, 50],
+    [40, 0, 80],
+    [100, 0, 150],
+    [5, 400, 150],
+    [5, 100, 100],
+  ])('with a fix within %d m and a reach of %d m, vouches for %d m', (accuracy, reach, expected) => {
+    expect(vouchedDistance(accuracy, reach)).toBe(expected);
   });
 });
 
@@ -63,8 +77,9 @@ describe('findCandidates', () => {
     expect(found[0].score).toBeCloseTo(0.5 * (50 / 80) + 0.5, 2);
     // The tower is as well faced, but 400 m away.
     expect(found[1].score).toBeCloseTo(0.5 * (50 / 450) + 0.5, 2);
-    // The shop is 35 m to the west: a quarter turn to the left.
-    expect(found[2].offsetDeg).toBeCloseTo(-90, 1);
+    // The shop is 35 m to the west: its near corner is 82° to the left.
+    expect(found[2].offsetDeg).toBeCloseTo(-81.9, 1);
+    expect(found.map((candidate) => candidate.fromAfar)).toEqual([false, true, false]);
     expect(found[2].score).toBe(0);
   });
 
@@ -72,20 +87,20 @@ describe('findCandidates', () => {
     const west: Compass = { headingDeg: 270, level: 3 };
     expect(ids(PRECISE, west, [church, shop])).toEqual(['shop']);
     const northWest: Compass = { headingDeg: 315, level: 3 };
-    // Both are 45° away, within the 50° of a good compass.
+    // Both are aside, within the 50° of a good compass.
     expect(ids(PRECISE, northWest, [church, shop])).toEqual(['church', 'shop']);
     const south: Compass = { headingDeg: 180, level: 3 };
     expect(ids(PRECISE, south, [church, shop])).toEqual([]);
   });
 
   it('looks wider with a poor compass', () => {
-    const northEast: Compass = { headingDeg: 60, level: 3 };
+    const northEast: Compass = { headingDeg: 75, level: 3 };
     expect(ids(PRECISE, northEast, [church])).toEqual([]);
     expect(ids(PRECISE, { ...northEast, level: 2 }, [church])).toEqual(['church']);
   });
 
   it('reaches further with a poor fix, as the SPEC allows', () => {
-    const cinema = target('cinema', block(-10, 100, 10, 130));
+    const cinema = target('cinema', block(-10, 110, 10, 130));
     expect(ids(PRECISE, NORTH, [cinema])).toEqual([]);
     expect(ids({ ...HERE, accuracyM: 60 }, NORTH, [cinema])).toEqual(['cinema']);
   });
@@ -104,6 +119,22 @@ describe('findCandidates', () => {
     expect(inside).toMatchObject({ distanceM: 0, offsetDeg: 0, inSight: true, score: 1 });
     // It comes before a building that is faced from outside.
     expect(ids(PRECISE, NORTH, [church, garden])).toEqual(['garden', 'church']);
+  });
+
+  it('takes the front the player looks at before the cathedral far behind it', () => {
+    // As on the parvis of Notre-Dame: the Hôtel-Dieu is 70 m away and long, its
+    // nearest corner aside; the cathedral is 200 m away, and seen from afar.
+    const hospital = target('hospital', block(-90, 30, -20, 120));
+    const cathedral = target('cathedral', block(-120, 180, -60, 220), 400);
+    const [first, second] = findCandidates({ ...PRECISE, ...at(20, -30) }, { headingDeg: 330, level: 3 }, [
+      cathedral,
+      hospital,
+    ]);
+    expect(first).toMatchObject({ target: { id: 'hospital' }, inSight: true, offsetDeg: 0 });
+    expect(first.distanceM).toBeCloseTo(72, 0);
+    // Out of what the position vouches for: the photo must be surer.
+    expect(first.fromAfar).toBe(true);
+    expect(second.target.id).toBe('cathedral');
   });
 
   it('prefers the nearer of two monuments in the same direction', () => {

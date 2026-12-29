@@ -1,6 +1,6 @@
 import type { Look } from '@/features/recognition/likeness';
 
-import { type Candidate, FURTHEST_LIMIT_M, type Target } from './candidates';
+import type { Candidate, Target } from './candidates';
 
 /** Why pressing the shutter captures nothing. */
 export type Refusal =
@@ -36,14 +36,13 @@ export const CLEAR_LEAD = 0.1;
 // SPEC §6.3: what the photo cannot vouch for is captured from close by only,
 // and once the player has confirmed it.
 export const UNSEEN_WITHIN_M = 30;
-// Further than the GPS alone allows, a monument is aimed at from afar: a tower
-// or a dome seen down a street. Its cone then covers whole streets of other
-// buildings, and the photo of a building the app does not know reaches the
+// Further than the position vouches for, a monument is aimed at from afar: a
+// dome seen down a street, or a front across a square. The cone then covers many
+// other buildings, and the photo of a building the app does not know reaches the
 // likeness above 9 times in 100 (pipeline README, « La capture de loin »).
 // From afar, the photo must also rank the monument among the first places of
 // the app it looks like: 1 time in 100, for 1 photo of the monument in 10
 // turned down.
-export const FAR_FROM_M = FURTHEST_LIMIT_M;
 export const FAR_WITHIN_RANK = 5;
 const MAX_CHOICES = 3;
 
@@ -80,7 +79,7 @@ function shows(candidate: Scored): boolean {
     return false;
   }
   return (
-    candidate.distanceM <= FAR_FROM_M ||
+    !candidate.fromAfar ||
     (candidate.rank !== null && candidate.rank <= FAR_WITHIN_RANK)
   );
 }

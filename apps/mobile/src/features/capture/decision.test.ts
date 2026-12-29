@@ -5,7 +5,8 @@ import { type Decision, FAR_WITHIN_RANK, decideShot, refuseBeforePhoto } from '.
 
 function candidate(id: string, score: number, distanceM = 20, inSight = true): Candidate {
   const target: Target = { id, reachM: 0, outlines: [] };
-  return { target, distanceM, offsetDeg: 0, inSight, score: inSight ? score : 0 };
+  const fromAfar = distanceM > 150;
+  return { target, distanceM, fromAfar, offsetDeg: 0, inSight, score: inSight ? score : 0 };
 }
 
 const NONE = new Set<string>();
@@ -147,6 +148,15 @@ describe('decideShot', () => {
     // Close by, the rank does not matter.
     const near = decideShot([candidate('church', 0.6, 40)], photo({ church: 0.51 }, { church: 25 }), NONE);
     expect(ids(near)).toEqual(['church']);
+  });
+
+  it('asks as much of a photo of a front across a square', () => {
+    const across = [{ ...candidate('hospital', 0.7, 70), fromAfar: true }];
+    expect(decideShot(across, photo({ hospital: 0.51 }, { hospital: 25 }), NONE)).toEqual({
+      kind: 'nothing',
+      reason: 'not_recognised',
+    });
+    expect(ids(decideShot(across, photo({ hospital: 0.51 }), NONE))).toEqual(['hospital']);
   });
 
   it('from afar, a tower the photo does not show leaves the church it shows', () => {

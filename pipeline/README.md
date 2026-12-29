@@ -1398,7 +1398,7 @@ des vecteurs ; les 7 autres n'ont pas de photo de référence.
 ### Distance de capture
 
 Le SPEC (§6.1) retient les monuments dont l'emprise est à moins de
-`clamp(2 × précision GPS, 50 m, 150 m)`. Avec un bon GPS, cela fait 50 m : trop
+`clamp(2 × précision GPS, 100 m, 150 m)`. Avec un bon GPS, cela fait 100 m : trop
 peu pour un monument qu'on photographie de loin, et impossible pour l'Arc de
 Triomphe, dont le trottoir le plus proche est à plus de 100 m. L'app prend
 donc la plus grande de deux distances : celle du SPEC, qu'elle calcule
@@ -1408,7 +1408,7 @@ les lieux non protégés auxquels `review/landmarks.csv` en donne une : 1 500 m
 pour la tour Montparnasse, 500 m pour les tours Duo et le Tribunal de Paris,
 300 m pour la BnF, 150 à 200 m pour les stades, salles et musées isolés.
 
-Ce fichier, tenu à la main, liste 24 monuments qu'on voit de loin, par-dessus
+Ce fichier, tenu à la main, liste 27 monuments qu'on voit de loin, par-dessus
 les toits ou au bout d'un espace dégagé : tour Eiffel 800 m, Hôtel des
 Invalides 500 m, Notre-Dame, Panthéon et palais de Chaillot 400 m, Arc de
 Triomphe, Sacré-Cœur, Opéra Garnier, Madeleine et École militaire 300 m,
@@ -1421,6 +1421,19 @@ palais devant une place ou un fleuve (150 à 200 m).
 Saint-Louis, long de 128 m, se capturait à 254 m, derrière plusieurs pâtés de
 maisons. Un bâtiment long n'est pas plus visible de loin qu'une maison ; 135
 monuments sur 323 avaient ainsi une portée de plus de 150 m.
+
+**Le minimum est passé de 50 à 100 m le 29 décembre 2026**, après un essai dans
+la rue. Sur le parvis, à plus de 50 m de l'Hôtel-Dieu, l'app ne proposait que
+Notre-Dame, qui se capture à 400 m ; le Tribunal de commerce ne se capturait pas
+depuis l'autre rive (il a reçu 150 m dans la liste). Entre l'ancienne distance et
+la nouvelle, l'app exige de la photo autant que de loin (voir « La capture de
+loin »). La direction se prend aussi vers la partie du bâtiment la mieux visée,
+et non plus vers son point le plus proche, qui peut être loin sur le côté d'une
+longue façade. D'après une simulation autour des vraies emprises (GPS à 8 m,
+visée à 8° près), le bon nom s'affiche alors pour 99 % des lieux ordinaires à
+moins de 45 m (90 % avant), 91 % de 50 à 95 m (0 % avant), et 92 % des monuments
+vus de loin (95 % avant) : près d'eux, un voisin passe parfois devant, et c'est la
+photo qui tranche.
 
 La géométrie seule ne sait pas ce qui s'interpose entre le joueur et le
 monument : à 50 m, on capture encore à travers un immeuble. C'est la
@@ -1854,7 +1867,7 @@ choisit les candidats et l'image les départage :
 6. **Ce que la photo ne peut pas vérifier** (un lieu sans photo de référence,
    ou une capture sans photo, caméra refusée) se capture à 30 m au plus, après
    confirmation du joueur (SPEC §6.3).
-7. **Un lieu visé de loin**, à plus de 150 m (voir « La capture de loin »),
+7. **Un lieu visé de loin** (voir « La capture de loin »),
    n'est reconnu que s'il compte aussi parmi les 5 lieux de toute l'app
    auxquels la photo ressemble le plus.
 
@@ -1892,8 +1905,10 @@ capturé la tour Montparnasse, à 809 m et invisible : seul candidat dans
 l'axe, elle lui ressemblait à 0,51. La photo ressemblait pourtant davantage à
 24 autres lieux de l'app.
 
-Au-delà de 150 m, l'app exige donc aussi que le lieu compte parmi les 5 lieux
-de toute l'app auxquels la photo ressemble le plus ; en deçà, rien ne change.
+Au-delà de 150 m, l'app exige donc aussi que le lieu compte parmi les 5 lieux de
+toute l'app auxquels la photo ressemble le plus ; en deçà, rien ne change. Depuis
+le 29 décembre 2026, c'est aussi le cas d'un lieu ordinaire à plus de 50 m, quand
+le GPS est bon.
 L'écran de capture compare pour cela chaque photo aux photos de référence de
 tous les lieux (`lookAtAll` dans `src/features/recognition/likeness.ts`).
 
@@ -2011,7 +2026,7 @@ Nathan, qui l'a accepté (décision du 18 octobre 2026).
 - §5.2, étape 7 : les « fichiers portant le modèle Mérimée » ne sont pas
   cherchés. Sur 60 monuments, cette recherche n'apportait 5 photos qu'à 2 des
   29 monuments qui en manquaient.
-- §6.1 : la distance de capture `clamp(2 × précision GPS, 50 m, 150 m)` est
+- §6.1 : la distance de capture `clamp(2 × précision GPS, 100 m, 150 m)` est
   trop courte pour les monuments qu'on voit de loin. Elle est complétée par une
   distance fixée à la main pour 24 d'entre eux (décisions des 10 et 12 octobre
   2026, voir « Distance de capture »).

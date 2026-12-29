@@ -5,7 +5,7 @@ import { describeCandidates, describeDecision, fitWithin, labelChoices } from '.
 
 function candidate(id: string, distanceM: number, inSight = true): Candidate {
   const target: Target = { id, reachM: 0, outlines: [] };
-  return { target, distanceM, offsetDeg: inSight ? 4 : 70, inSight, score: inSight ? 0.6 : 0 };
+  return { target, distanceM, fromAfar: false, offsetDeg: inSight ? 4 : 70, inSight, score: inSight ? 0.6 : 0 };
 }
 
 function scored(id: string): Scored {

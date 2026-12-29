@@ -1,4 +1,4 @@
-import { sight, turn } from './geometry';
+import { sight, turn, turnToFace } from './geometry';
 import { HERE, at, block } from './testing';
 
 describe('sight', () => {
@@ -62,5 +62,38 @@ describe('turn', () => {
     [720, 45, 45],
   ])('from %d° to %d° is %d°', (from, to, expected) => {
     expect(turn(from, to)).toBeCloseTo(expected, 6);
+  });
+});
+
+describe('turnToFace', () => {
+  // A long front, 30 m to the north, from 10 m to 120 m east.
+  const front = [block(10, 30, 120, 50)];
+
+  it('is nothing when some part of the outline is straight ahead', () => {
+    expect(turnToFace(HERE, 45, front, 100)).toBe(0);
+    // Its nearest corner is 27° to the left.
+    expect(sight(HERE, front).bearingDeg).toBeCloseTo(18.4, 1);
+  });
+
+  it('turns to the nearest edge otherwise, to the left or to the right', () => {
+    expect(turnToFace(HERE, 0, front, 100)).toBeCloseTo((Math.atan2(10, 50) * 180) / Math.PI, 1);
+    expect(turnToFace(HERE, 120, [block(-10, 30, 10, 60)], 100)).toBeCloseTo(18.4 - 120, 1);
+    expect(turnToFace(HERE, 350, [block(25, -5, 60, 5)], 100)).toBeCloseTo(88.8, 0);
+  });
+
+  it('leaves aside the walls that are too far', () => {
+    // Due east, the front is out of sight; it ends 76° to the north-east, 124 m away.
+    expect(turnToFace(HERE, 90, front, 200)).toBeCloseTo(76 - 90, 0);
+    // Within 60 m, it stops where the circle cuts it, 60° from the north.
+    expect(turnToFace(HERE, 90, front, 60)).toBeCloseTo(60 - 90, 0);
+    expect(turnToFace(HERE, 90, front, 20)).toBeNull();
+  });
+
+  it('faces the walls of a courtyard all around', () => {
+    const palace = block(-50, -50, 50, 50);
+    palace.holes = [block(-20, -10, 30, 10).coordinates];
+    for (const heading of [0, 77, 180, 305]) {
+      expect(turnToFace(HERE, heading, [palace], 100)).toBe(0);
+    }
   });
 });

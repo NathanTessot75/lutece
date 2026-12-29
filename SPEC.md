@@ -261,8 +261,8 @@ Combiner en un indice (rangs ou z‑scores en log), puis découper en paliers (`
 L'identification se fait en **deux étages** :
 
 1. **Filtre géométrique (sans IA)** : avec la position GPS, sa précision et le cap de la boussole, on calcule quels monuments sont **dans le champ de vision** :
-   - monuments dont l'emprise est à moins de `R = clamp(2 × précision_gps, 50 m, 150 m)` ;
-   - dont la direction (bearing) depuis l'utilisateur vers le point le plus proche de l'emprise tombe dans le cône `cap ± (30° + précision_cap)` ;
+   - monuments dont l'emprise est à moins de `R = clamp(2 × précision_gps, 100 m, 150 m)` (50 m au moins jusqu'au 29 décembre 2026 : trop court d'un trottoir à l'autre d'une place) ;
+   - dont la direction (bearing) depuis l'utilisateur vers une partie quelconque de l'emprise tombe dans le cône `cap ± (30° + précision_cap)` ;
    - score géométrique `geo_score` décroissant avec la distance et l'écart d'angle.
    → En pratique, il reste **1 à 5 candidats**.
 2. **Comparaison d'images** : la photo est transformée en vecteur (embedding) par un modèle de vision **exécuté sur le téléphone**, puis comparée par similarité cosinus aux photos de référence des seuls candidats. `image_score` = similarité maximale par monument.

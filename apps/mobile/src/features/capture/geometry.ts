@@ -107,3 +107,60 @@ export function sight(from: Coordinates, outlines: Outline[]): Sighting {
 export function turn(fromDeg: number, toDeg: number): number {
   return ((((toDeg - fromDeg) % 360) + 540) % 360) - 180;
 }
+
+/** The part of a segment that lies within a distance of the origin, if any. */
+function clip(start: Point, end: Point, withinM: number): [Point, Point] | null {
+  const dx = end.x - start.x;
+  const dy = end.y - start.y;
+  const length2 = dx * dx + dy * dy;
+  if (length2 === 0) {
+    return Math.hypot(start.x, start.y) <= withinM ? [start, end] : null;
+  }
+  const middle = -(start.x * dx + start.y * dy) / length2;
+  const spread2 = middle * middle - (start.x ** 2 + start.y ** 2 - withinM ** 2) / length2;
+  if (spread2 < 0) {
+    return null;
+  }
+  const from = Math.max(0, middle - Math.sqrt(spread2));
+  const to = Math.min(1, middle + Math.sqrt(spread2));
+  if (from > to) {
+    return null;
+  }
+  const at = (along: number) => ({ x: start.x + along * dx, y: start.y + along * dy });
+  return [at(from), at(to)];
+}
+
+/**
+ * How far to turn to face some part of an outline, among its walls within a
+ * distance: 0 when one is straight ahead, none when no wall is that near.
+ */
+export function turnToFace(
+  from: Coordinates,
+  headingDeg: number,
+  outlines: Outline[],
+  withinM: number,
+): number | null {
+  let least: number | null = null;
+  for (const outline of outlines) {
+    for (const corners of [outline.coordinates, ...outline.holes]) {
+      const ring = corners.map((corner) => toPlane(from, corner));
+      for (let index = 0; index + 1 < ring.length; index++) {
+        const wall = clip(ring[index], ring[index + 1], withinM);
+        if (wall === null) {
+          continue;
+        }
+        const [left, right] = wall.map(({ x, y }) => turn(headingDeg, (Math.atan2(x, y) * 180) / Math.PI));
+        // Seen from outside, a wall spans less than half a turn: its ends lie on
+        // both sides of the heading when it is straight ahead.
+        if (left * right <= 0 && Math.abs(left - right) < 180) {
+          return 0;
+        }
+        const nearer = Math.abs(left) < Math.abs(right) ? left : right;
+        if (least === null || Math.abs(nearer) < Math.abs(least)) {
+          least = nearer;
+        }
+      }
+    }
+  }
+  return least;
+}
