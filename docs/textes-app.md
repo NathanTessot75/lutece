@@ -348,7 +348,7 @@ Les cartes :
 
 ## 20. Mode collecte
 
-*Votre outil pour les photos de test. Aucun bouton de l'app n'y mène.*
+*Votre outil pour les photos de test. La version publiée ne l'a pas.*
 
 **Mode collecte**
 Chaque photo prise depuis l’écran de capture devient un exemple du jeu de test : Lutèce garde la photo, votre position, votre cap, ce qu’elle aurait décidé et le monument que vous lui indiquez. Rien n’est ajouté à votre collection, et rien ne quitte le téléphone, sauf si vous contribuez vos photos.

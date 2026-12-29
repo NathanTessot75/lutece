@@ -4,6 +4,8 @@ import { usePlayerDatabase } from '@/db/PlayerDatabase';
 import { type NewSample, type SampleSummary, listSamples, saveSample } from '@/db/samples';
 import { getSetting, setSetting } from '@/db/settings';
 
+import { COLLECT_AVAILABLE } from './available';
+
 const COLLECT_MODE = 'collect_mode';
 
 type Collect = {
@@ -27,7 +29,8 @@ export function CollectProvider({ children }: { children: ReactNode }) {
     let current = true;
     void Promise.all([getSetting(db, COLLECT_MODE), listSamples(db)]).then(([mode, found]) => {
       if (current) {
-        setEnabledState(mode === '1');
+        // Turned on by an earlier build, it stays off in one that does not have it.
+        setEnabledState(COLLECT_AVAILABLE && mode === '1');
         setSamples(found);
       }
     });

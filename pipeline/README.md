@@ -1940,7 +1940,10 @@ vaut vraiment la reconnaissance, et serviront à régler ses seuils.
 ### Le mode collecte, dans l'app
 
 Le lien `lutece://collect` (depuis Safari ou une note) ouvre l'écran « Mode
-collecte ». Rien dans l'app n'y mène. Une fois le mode allumé, l'écran de
+collecte ». Rien dans l'app n'y mène, et la version publiée ne l'a pas : Apple
+refuse les fonctions cachées. Il existe dans la version de développement, et
+dans une version pour son propre téléphone compilée avec `EXPO_PUBLIC_COLLECT=1`.
+Une fois le mode allumé, l'écran de
 capture affiche un bandeau, et chaque appui :
 
 1. prend la photo, **même quand la géométrie ne voit rien** dans l'axe : ces
